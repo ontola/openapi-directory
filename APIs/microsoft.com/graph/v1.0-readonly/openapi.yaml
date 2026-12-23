@@ -20,6 +20,8 @@ info:
     read 2026-12-23.
   - The vendor document declares no security scheme. Delegated OAuth and the scope of each operation are added from https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow
     and the permission table of each operation's reference page.
+  - Dropped `@odata.type` from every `required` list. Microsoft's example answers leave it out of ordinary mail,
+    contact, event and file objects.
 servers:
 - url: https://graph.microsoft.com/v1.0
 paths:
@@ -685,8 +687,6 @@ components:
       nullable: true
     microsoft.graph.album:
       title: album
-      required:
-      - '@odata.type'
       type: object
       properties:
         coverImageItemId:
@@ -697,8 +697,6 @@ components:
           type: string
     microsoft.graph.assignedLicense:
       title: assignedLicense
-      required:
-      - '@odata.type'
       type: object
       properties:
         disabledPlans:
@@ -719,8 +717,6 @@ components:
           type: string
     microsoft.graph.assignedPlan:
       title: assignedPlan
-      required:
-      - '@odata.type'
       type: object
       properties:
         assignedDateTime:
@@ -752,8 +748,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.entity'
       - title: attachment
-        required:
-        - '@odata.type'
         type: object
         properties:
           contentType:
@@ -797,8 +791,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.attendeeBase'
       - title: attendee
-        required:
-        - '@odata.type'
         type: object
         properties:
           proposedNewTime:
@@ -822,8 +814,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.recipient'
       - title: attendeeBase
-        required:
-        - '@odata.type'
         type: object
         properties:
           type:
@@ -845,8 +835,6 @@ components:
       type: string
     microsoft.graph.audio:
       title: audio
-      required:
-      - '@odata.type'
       type: object
       properties:
         album:
@@ -934,8 +922,6 @@ components:
           type: string
     microsoft.graph.authorizationInfo:
       title: authorizationInfo
-      required:
-      - '@odata.type'
       type: object
       properties:
         certificateUserIds:
@@ -947,8 +933,6 @@ components:
           type: string
     microsoft.graph.automaticRepliesSetting:
       title: automaticRepliesSetting
-      required:
-      - '@odata.type'
       type: object
       properties:
         externalAudience:
@@ -998,8 +982,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.entity'
       - title: baseItem
-        required:
-        - '@odata.type'
         type: object
         properties:
           createdBy:
@@ -1057,8 +1039,6 @@ components:
       type: string
     microsoft.graph.bundle:
       title: bundle
-      required:
-      - '@odata.type'
       type: object
       properties:
         album:
@@ -1080,8 +1060,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.entity'
       - title: calendar
-        required:
-        - '@odata.type'
         type: object
         properties:
           allowedOnlineMeetingProviders:
@@ -1190,8 +1168,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.outlookItem'
       - title: contact
-        required:
-        - '@odata.type'
         type: object
         properties:
           assistantName:
@@ -1380,16 +1356,12 @@ components:
               $ref: '#/components/schemas/microsoft.graph.contact'
     microsoft.graph.customSecurityAttributeValue:
       title: customSecurityAttributeValue
-      required:
-      - '@odata.type'
       type: object
       properties:
         '@odata.type':
           type: string
     microsoft.graph.dateTimeTimeZone:
       title: dateTimeTimeZone
-      required:
-      - '@odata.type'
       type: object
       properties:
         dateTime:
@@ -1421,8 +1393,6 @@ components:
       type: string
     microsoft.graph.deleted:
       title: deleted
-      required:
-      - '@odata.type'
       type: object
       properties:
         state:
@@ -1435,8 +1405,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.entity'
       - title: directoryObject
-        required:
-        - '@odata.type'
         type: object
         properties:
           deletedDateTime:
@@ -1451,8 +1419,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.baseItem'
       - title: drive
-        required:
-        - '@odata.type'
         type: object
         properties:
           driveType:
@@ -1490,8 +1456,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.baseItem'
       - title: driveItem
-        required:
-        - '@odata.type'
         type: object
         properties:
           audio:
@@ -1642,8 +1606,6 @@ components:
             default: '#microsoft.graph.driveItem'
     microsoft.graph.emailAddress:
       title: emailAddress
-      required:
-      - '@odata.type'
       type: object
       properties:
         address:
@@ -1658,8 +1620,6 @@ components:
           type: string
     microsoft.graph.employeeOrgData:
       title: employeeOrgData
-      required:
-      - '@odata.type'
       type: object
       properties:
         costCenter:
@@ -1674,8 +1634,6 @@ components:
           type: string
     microsoft.graph.entity:
       title: entity
-      required:
-      - '@odata.type'
       type: object
       properties:
         id:
@@ -1687,8 +1645,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.outlookItem'
       - title: event
-        required:
-        - '@odata.type'
         type: object
         properties:
           allowNewTimeProposals:
@@ -1938,8 +1894,6 @@ components:
       type: string
     microsoft.graph.file:
       title: file
-      required:
-      - '@odata.type'
       type: object
       properties:
         hashes:
@@ -1960,8 +1914,6 @@ components:
           type: string
     microsoft.graph.fileSystemInfo:
       title: fileSystemInfo
-      required:
-      - '@odata.type'
       type: object
       properties:
         createdDateTime:
@@ -1986,8 +1938,6 @@ components:
           type: string
     microsoft.graph.folder:
       title: folder
-      required:
-      - '@odata.type'
       type: object
       properties:
         childCount:
@@ -2007,8 +1957,6 @@ components:
           type: string
     microsoft.graph.folderView:
       title: folderView
-      required:
-      - '@odata.type'
       type: object
       properties:
         sortBy:
@@ -2028,8 +1976,6 @@ components:
           type: string
     microsoft.graph.followupFlag:
       title: followupFlag
-      required:
-      - '@odata.type'
       type: object
       properties:
         completedDateTime:
@@ -2078,8 +2024,6 @@ components:
       type: string
     microsoft.graph.geoCoordinates:
       title: geoCoordinates
-      required:
-      - '@odata.type'
       type: object
       properties:
         altitude:
@@ -2113,8 +2057,6 @@ components:
           type: string
     microsoft.graph.hashes:
       title: hashes
-      required:
-      - '@odata.type'
       type: object
       properties:
         crc32Hash:
@@ -2138,8 +2080,6 @@ components:
           type: string
     microsoft.graph.identity:
       title: identity
-      required:
-      - '@odata.type'
       type: object
       properties:
         displayName:
@@ -2157,8 +2097,6 @@ components:
           type: string
     microsoft.graph.identitySet:
       title: identitySet
-      required:
-      - '@odata.type'
       type: object
       properties:
         application:
@@ -2183,8 +2121,6 @@ components:
           type: string
     microsoft.graph.image:
       title: image
-      required:
-      - '@odata.type'
       type: object
       properties:
         height:
@@ -2218,8 +2154,6 @@ components:
       type: string
     microsoft.graph.internetMessageHeader:
       title: internetMessageHeader
-      required:
-      - '@odata.type'
       type: object
       properties:
         name:
@@ -2234,8 +2168,6 @@ components:
           type: string
     microsoft.graph.itemBody:
       title: itemBody
-      required:
-      - '@odata.type'
       type: object
       properties:
         content:
@@ -2252,8 +2184,6 @@ components:
           type: string
     microsoft.graph.itemReference:
       title: itemReference
-      required:
-      - '@odata.type'
       type: object
       properties:
         driveId:
@@ -2299,8 +2229,6 @@ components:
           type: string
     microsoft.graph.licenseAssignmentState:
       title: licenseAssignmentState
-      required:
-      - '@odata.type'
       type: object
       properties:
         assignedByGroup:
@@ -2344,8 +2272,6 @@ components:
           type: string
     microsoft.graph.localeInfo:
       title: localeInfo
-      required:
-      - '@odata.type'
       type: object
       properties:
         displayName:
@@ -2362,8 +2288,6 @@ components:
           type: string
     microsoft.graph.location:
       title: location
-      required:
-      - '@odata.type'
       type: object
       properties:
         address:
@@ -2436,8 +2360,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.entity'
       - title: mailFolder
-        required:
-        - '@odata.type'
         type: object
         properties:
           childFolderCount:
@@ -2489,8 +2411,6 @@ components:
               $ref: '#/components/schemas/microsoft.graph.mailFolder'
     microsoft.graph.mailboxSettings:
       title: mailboxSettings
-      required:
-      - '@odata.type'
       type: object
       properties:
         archiveFolder:
@@ -2548,8 +2468,6 @@ components:
           type: string
     microsoft.graph.malware:
       title: malware
-      required:
-      - '@odata.type'
       type: object
       properties:
         description:
@@ -2562,8 +2480,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.outlookItem'
       - title: message
-        required:
-        - '@odata.type'
         type: object
         properties:
           bccRecipients:
@@ -2733,8 +2649,6 @@ components:
               $ref: '#/components/schemas/microsoft.graph.message'
     microsoft.graph.objectIdentity:
       title: objectIdentity
-      required:
-      - '@odata.type'
       type: object
       properties:
         issuer:
@@ -2770,8 +2684,6 @@ components:
           type: string
     microsoft.graph.onPremisesExtensionAttributes:
       title: onPremisesExtensionAttributes
-      required:
-      - '@odata.type'
       type: object
       properties:
         extensionAttribute1:
@@ -2838,8 +2750,6 @@ components:
           type: string
     microsoft.graph.onPremisesProvisioningError:
       title: onPremisesProvisioningError
-      required:
-      - '@odata.type'
       type: object
       properties:
         category:
@@ -2865,8 +2775,6 @@ components:
           type: string
     microsoft.graph.onlineMeetingInfo:
       title: onlineMeetingInfo
-      required:
-      - '@odata.type'
       type: object
       properties:
         conferenceId:
@@ -2909,8 +2817,6 @@ components:
       type: string
     microsoft.graph.outlookGeoCoordinates:
       title: outlookGeoCoordinates
-      required:
-      - '@odata.type'
       type: object
       properties:
         accuracy:
@@ -2965,8 +2871,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.entity'
       - title: outlookItem
-        required:
-        - '@odata.type'
         type: object
         properties:
           categories:
@@ -2998,8 +2902,6 @@ components:
             type: string
     microsoft.graph.package:
       title: package
-      required:
-      - '@odata.type'
       type: object
       properties:
         type:
@@ -3011,8 +2913,6 @@ components:
           type: string
     microsoft.graph.passwordProfile:
       title: passwordProfile
-      required:
-      - '@odata.type'
       type: object
       properties:
         forceChangePasswordNextSignIn:
@@ -3036,8 +2936,6 @@ components:
           type: string
     microsoft.graph.patternedRecurrence:
       title: patternedRecurrence
-      required:
-      - '@odata.type'
       type: object
       properties:
         pattern:
@@ -3057,8 +2955,6 @@ components:
           type: string
     microsoft.graph.pendingContentUpdate:
       title: pendingContentUpdate
-      required:
-      - '@odata.type'
       type: object
       properties:
         queuedDateTime:
@@ -3071,8 +2967,6 @@ components:
           type: string
     microsoft.graph.pendingOperations:
       title: pendingOperations
-      required:
-      - '@odata.type'
       type: object
       properties:
         pendingContentUpdate:
@@ -3086,8 +2980,6 @@ components:
           type: string
     microsoft.graph.phone:
       title: phone
-      required:
-      - '@odata.type'
       type: object
       properties:
         language:
@@ -3125,8 +3017,6 @@ components:
       type: string
     microsoft.graph.photo:
       title: photo
-      required:
-      - '@odata.type'
       type: object
       properties:
         cameraMake:
@@ -3197,8 +3087,6 @@ components:
           type: string
     microsoft.graph.physicalAddress:
       title: physicalAddress
-      required:
-      - '@odata.type'
       type: object
       properties:
         city:
@@ -3225,8 +3113,6 @@ components:
           type: string
     microsoft.graph.provisionedPlan:
       title: provisionedPlan
-      required:
-      - '@odata.type'
       type: object
       properties:
         capabilityStatus:
@@ -3250,8 +3136,6 @@ components:
           type: string
     microsoft.graph.publicationFacet:
       title: publicationFacet
-      required:
-      - '@odata.type'
       type: object
       properties:
         checkedOutBy:
@@ -3272,8 +3156,6 @@ components:
           type: string
     microsoft.graph.quota:
       title: quota
-      required:
-      - '@odata.type'
       type: object
       properties:
         deleted:
@@ -3310,8 +3192,6 @@ components:
           type: string
     microsoft.graph.recipient:
       title: recipient
-      required:
-      - '@odata.type'
       type: object
       properties:
         emailAddress:
@@ -3324,8 +3204,6 @@ components:
           type: string
     microsoft.graph.recurrencePattern:
       title: recurrencePattern
-      required:
-      - '@odata.type'
       type: object
       properties:
         dayOfMonth:
@@ -3394,8 +3272,6 @@ components:
       type: string
     microsoft.graph.recurrenceRange:
       title: recurrenceRange
-      required:
-      - '@odata.type'
       type: object
       properties:
         endDate:
@@ -3441,8 +3317,6 @@ components:
       type: string
     microsoft.graph.remoteItem:
       title: remoteItem
-      required:
-      - '@odata.type'
       type: object
       properties:
         createdBy:
@@ -3557,8 +3431,6 @@ components:
           type: string
     microsoft.graph.responseStatus:
       title: responseStatus
-      required:
-      - '@odata.type'
       type: object
       properties:
         response:
@@ -3595,16 +3467,12 @@ components:
       type: string
     microsoft.graph.root:
       title: root
-      required:
-      - '@odata.type'
       type: object
       properties:
         '@odata.type':
           type: string
     microsoft.graph.searchResult:
       title: searchResult
-      required:
-      - '@odata.type'
       type: object
       properties:
         onClickTelemetryUrl:
@@ -3624,8 +3492,6 @@ components:
       type: string
     microsoft.graph.serviceProvisioningError:
       title: serviceProvisioningError
-      required:
-      - '@odata.type'
       type: object
       properties:
         createdDateTime:
@@ -3646,8 +3512,6 @@ components:
           type: string
     microsoft.graph.shared:
       title: shared
-      required:
-      - '@odata.type'
       type: object
       properties:
         owner:
@@ -3677,8 +3541,6 @@ components:
           type: string
     microsoft.graph.sharepointIds:
       title: sharepointIds
-      required:
-      - '@odata.type'
       type: object
       properties:
         listId:
@@ -3713,8 +3575,6 @@ components:
           type: string
     microsoft.graph.signInActivity:
       title: signInActivity
-      required:
-      - '@odata.type'
       type: object
       properties:
         lastNonInteractiveSignInDateTime:
@@ -3767,8 +3627,6 @@ components:
           type: string
     microsoft.graph.specialFolder:
       title: specialFolder
-      required:
-      - '@odata.type'
       type: object
       properties:
         name:
@@ -3779,8 +3637,6 @@ components:
           type: string
     microsoft.graph.storagePlanInformation:
       title: storagePlanInformation
-      required:
-      - '@odata.type'
       type: object
       properties:
         upgradeAvailable:
@@ -3791,16 +3647,12 @@ components:
           type: string
     microsoft.graph.systemFacet:
       title: systemFacet
-      required:
-      - '@odata.type'
       type: object
       properties:
         '@odata.type':
           type: string
     microsoft.graph.timeSlot:
       title: timeSlot
-      required:
-      - '@odata.type'
       type: object
       properties:
         end:
@@ -3811,8 +3663,6 @@ components:
           type: string
     microsoft.graph.timeZoneBase:
       title: timeZoneBase
-      required:
-      - '@odata.type'
       type: object
       properties:
         name:
@@ -3826,8 +3676,6 @@ components:
       allOf:
       - $ref: '#/components/schemas/microsoft.graph.directoryObject'
       - title: user
-        required:
-        - '@odata.type'
         type: object
         properties:
           aboutMe:
@@ -4368,8 +4216,6 @@ components:
             default: '#microsoft.graph.user'
     microsoft.graph.userPrint:
       title: userPrint
-      required:
-      - '@odata.type'
       type: object
       properties:
         '@odata.type':
@@ -4387,8 +4233,6 @@ components:
       type: string
     microsoft.graph.video:
       title: video
-      required:
-      - '@odata.type'
       type: object
       properties:
         audioBitsPerSample:
@@ -4468,8 +4312,6 @@ components:
       type: string
     microsoft.graph.workingHours:
       title: workingHours
-      required:
-      - '@odata.type'
       type: object
       properties:
         daysOfWeek:
