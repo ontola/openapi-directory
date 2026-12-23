@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: Interactive Brokers Flex Web Service
+  version: '3'
+  description: >-
+    Retrieves a Flex Query that the account holder made in Client Portal. It
+    takes two requests: SendRequest starts the report and answers with a
+    reference code, and GetStatement returns the report for that code. While the
+    report is being made, GetStatement answers with error 1019 and has to be
+    repeated. A token is limited to 1 request a second and 10 a minute.
+  contact:
+    name: Flex Web Service documentation
+    url: https://www.interactivebrokers.com/campus/ibkr-api-page/flex-web-service
+  x-origin:
+    - format: openapi
+      url: https://www.interactivebrokers.com/docs/openapi/flex-web-service.json
+      version: '3.0'
+  x-conversion:
+    - >-
+      Authored from the provider's own OpenAPI document and the pages under
+      https://www.interactivebrokers.com/docs/web-api/flex-web-service, read
+      2026-12-23.
+    - >-
+      Corrected against the provider's text: `t` is declared as an API key, not
+      as an ordinary parameter; responses are XML or CSV, not JSON; `v` allows
+      only 3, the version the provider says to use.
+    - >-
+      The SendRequest answer holds a `url` element. The provider says to ignore
+      it, so GetStatement on this server is used.
+servers:
+  - url: https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService
+security:
+  - flexToken: []
+paths:
+  /SendRequest:
+    get:
+      operationId: sendRequest
+      summary: Start generating a report
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The Query ID of the Flex Query, shown in Client Portal.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Version'
+        - name: fd
+          in: query
+          description: The first date to report. Requires `td`.
+          schema: { type: string }
+        - name: td
+          in: query
+          description: The last date to report. Requires `fd`.
+          schema: { type: string }
+        - name: p
+          in: query
+          description: The number of days back from today. Not together with `fd` and `td`.
+          schema: { type: integer, minimum: 1, maximum: 365 }
+      responses:
+        '200':
+          description: The reference code, or an error. Both have status 200.
+          content:
+            application/xml:
+              schema: { $ref: '#/components/schemas/FlexStatementResponse' }
+  /GetStatement:
+    get:
+      operationId: getStatement
+      summary: Get a generated report
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The ReferenceCode from SendRequest.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: >-
+            The report, in the format set in the Flex Query, or a
+            FlexStatementResponse with an error. Both have status 200.
+          content:
+            application/xml:
+              schema: { type: object }
+            text/csv:
+              schema: { type: string }
+components:
+  securitySchemes:
+    flexToken:
+      type: apiKey
+      in: query
+      name: t
+      description: >-
+        A Flex Web Service token. In Client Portal, open Reporting, then Flex
+        Queries, and turn on the Flex Web Service. You choose how long the token
+        works, from 6 hours to 1 year.
+  parameters:
+    Version:
+      name: v
+      in: query
+      required: true
+      schema: { type: string, enum: ['3'] }
+  schemas:
+    FlexStatementResponse:
+      type: object
+      xml: { name: FlexStatementResponse }
+      properties:
+        timestamp:
+          type: string
+          xml: { attribute: true }
+        Status: { type: string, enum: [Success, Fail] }
+        ReferenceCode: { type: string }
+        url: { type: string, description: A legacy value that the provider says to ignore. }
+        ErrorCode: { type: string }
+        ErrorMessage: { type: string }
