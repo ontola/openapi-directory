@@ -1,0 +1,139 @@
+openapi: 3.0.3
+info:
+  title: Facebook Graph API (read-only profile and posts subset)
+  version: 27.0-readonly
+  description: >-
+    Read-only subset of Meta's Graph API v27.0: the person who logged in, and
+    the posts on their timeline. Reading posts needs the user_posts permission,
+    which Meta reviews before people without a role on the app can grant it.
+  contact:
+    name: Graph API documentation
+    url: https://developers.facebook.com/docs/graph-api
+  x-origin:
+    - format: html
+      url: https://developers.facebook.com/docs/graph-api
+  x-conversion:
+    - >-
+      Authored from Meta's official HTML reference, read 2026-12-23; Meta
+      publishes no OpenAPI description used for this file. The 27.0-readonly
+      directory/version is the subset's version, not a Meta release. Sources:
+      https://developers.facebook.com/docs/graph-api/reference/user/posts/,
+      https://developers.facebook.com/docs/graph-api/reference/post,
+      https://developers.facebook.com/docs/graph-api/results/,
+      https://developers.facebook.com/documentation/facebook-login/guides/advanced/manual-flow, and
+      https://developers.facebook.com/documentation/development/permissions.
+    - >-
+      /me/posts and /{user_id}/posts are the same documented edge. Both are
+      listed because `me` stands for the token's user and the next-page links
+      name the user by id.
+    - >-
+      Post lists the fields the collection asks for, not the whole Post node.
+servers:
+  - url: https://graph.facebook.com/v27.0
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Get the person who logged in
+      security:
+        - facebookLogin: [public_profile]
+      parameters:
+        - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: The person. Without `fields`, only the name and id.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+  /me/posts:
+    get:
+      operationId: listMyPosts
+      summary: List the posts on the person's timeline
+      description: >-
+        Posts created on the person's timeline, and posts the person is tagged
+        in. A page can be short or empty while `paging.next` is present; the
+        list ends when that link is absent.
+      security:
+        - facebookLogin: [user_posts]
+      parameters:
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/PostPage' }
+  /{user_id}/posts:
+    get:
+      operationId: listUserPosts
+      summary: List the posts on a person's timeline, by user id
+      description: The edge that the next-page links of /me/posts name.
+      security:
+        - facebookLogin: [user_posts]
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/PostPage' }
+components:
+  securitySchemes:
+    facebookLogin:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://www.facebook.com/v27.0/dialog/oauth
+          tokenUrl: https://graph.facebook.com/v27.0/oauth/access_token
+          scopes:
+            public_profile: Read your name and public profile.
+            user_posts: Read the posts on your timeline.
+  parameters:
+    Fields:
+      name: fields
+      in: query
+      required: false
+      description: Comma-separated names of the fields to return.
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: The most items a page may hold. A page can hold fewer.
+      schema: { type: integer, minimum: 1 }
+  responses:
+    PostPage:
+      description: A page of posts.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: array
+                items: { $ref: '#/components/schemas/Post' }
+              paging:
+                type: object
+                properties:
+                  previous: { type: string, format: uri }
+                  next: { type: string, format: uri }
+                additionalProperties: true
+            additionalProperties: true
+  schemas:
+    User:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, description: The person's id for this app. }
+        name: { type: string }
+      additionalProperties: true
+    Post:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        message: { type: string, description: The text of the post. }
+        created_time: { type: string, description: When the post was published. }
+        updated_time: { type: string, description: When the post was last updated. }
+        permalink_url: { type: string, format: uri, description: The permanent URL of the post on facebook.com. }
+      additionalProperties: true
