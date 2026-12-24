@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: AT Protocol repository reads on bsky.social
+  version: 1.0-readonly
+  description: >-
+    The public reads of an AT Protocol account's repository (posts, likes,
+    reposts, follows and any other record type), as served by Bluesky's
+    bsky.social host. No sign-in is needed. An account hosted elsewhere has its
+    own server, which this document does not cover.
+  contact:
+    name: AT Protocol documentation
+    url: https://atproto.com/docs
+  x-origin:
+    - format: html
+      url: https://docs.bsky.app/docs/category/http-reference
+  x-conversion:
+    - >-
+      Authored from the lexicons com.atproto.repo.describeRepo, listRecords and
+      getRecord in the npm package @atproto/api, read 2026-12-23. Each says
+      "Does not require auth." The 1.0-readonly directory/version is the
+      subset's version, not an AT Protocol release.
+    - >-
+      One unauthenticated listRecords request to https://bsky.social for the
+      public @bsky.app account answered with records and a cursor on
+      2026-12-23.
+servers:
+  - url: https://bsky.social
+security: []
+paths:
+  /xrpc/com.atproto.repo.describeRepo:
+    get:
+      operationId: describeRepo
+      summary: Get an account's handle, DID and record types
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+      responses:
+        '200':
+          description: The repository.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Repo' }
+  /xrpc/com.atproto.repo.listRecords:
+    get:
+      operationId: listRecords
+      summary: List the records of one type in a repository
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+        - $ref: '#/components/parameters/Collection'
+        - name: limit
+          in: query
+          description: The number of records to return.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: reverse
+          in: query
+          description: Reverse the order of the returned records.
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: A page of records.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [records]
+                properties:
+                  cursor: { type: string }
+                  records:
+                    type: array
+                    items: { $ref: '#/components/schemas/Record' }
+  /xrpc/com.atproto.repo.getRecord:
+    get:
+      operationId: getRecord
+      summary: Get one record
+      parameters:
+        - $ref: '#/components/parameters/Repo'
+        - $ref: '#/components/parameters/Collection'
+        - name: rkey
+          in: query
+          required: true
+          description: The record key, the last part of the record's URI.
+          schema: { type: string }
+        - name: cid
+          in: query
+          description: The version of the record. Defaults to the most recent one.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Record' }
+components:
+  parameters:
+    Repo:
+      name: repo
+      in: query
+      required: true
+      description: The handle or DID of the account.
+      schema: { type: string }
+    Collection:
+      name: collection
+      in: query
+      required: true
+      description: The record type, for example app.bsky.feed.post or app.bsky.graph.follow.
+      schema: { type: string }
+  schemas:
+    Repo:
+      type: object
+      required: [handle, did, didDoc, collections, handleIsCorrect]
+      properties:
+        handle: { type: string }
+        did: { type: string }
+        didDoc: { type: object, additionalProperties: true }
+        collections:
+          type: array
+          description: The record types that the repository holds.
+          items: { type: string }
+        handleIsCorrect: { type: boolean }
+    Record:
+      type: object
+      required: [uri, value]
+      properties:
+        uri: { type: string, description: The record's at:// URI. }
+        cid: { type: string, description: The hash of this version of the record. }
+        value:
+          type: object
+          description: The record itself. Its shape depends on the record type.
+          additionalProperties: true

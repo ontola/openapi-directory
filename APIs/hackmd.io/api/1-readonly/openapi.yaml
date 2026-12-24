@@ -1,0 +1,197 @@
+openapi: 3.0.3
+info:
+  title: HackMD API (read-only notes and teams subset)
+  version: 1-readonly
+  description: >-
+    Read-only subset of the HackMD API v1: the token's user, their notes, their
+    teams and the notes of those teams. The note lists do not contain the
+    Markdown; reading one note does.
+  contact:
+    name: HackMD API documentation
+    url: https://hackmd.io/@docs/developer-portal
+  x-origin:
+    - format: html
+      url: https://api.hackmd.io/v1/docs
+  x-conversion:
+    - >-
+      Authored from the response types that HackMD generates from its v1 OpenAPI
+      contract and publishes in the npm package @hackmd/api 2.8.0
+      (dist/generated/types.gen.d.ts), read 2026-12-23. The contract itself is
+      shown at https://api.hackmd.io/v1/docs and was not fetched. The 1-readonly
+      directory/version is the subset's version, not a HackMD release.
+    - >-
+      Bearer authentication is described at
+      https://hackmd.io/@docs/api-authorization. The date fields are typed as
+      numbers there without a unit.
+servers:
+  - url: https://api.hackmd.io/v1
+security:
+  - hackmdToken: []
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Get the token's user
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+  /notes:
+    get:
+      operationId: listNotes
+      summary: List the user's notes
+      description: Every note in the user's own workspace, without its content. No paging is documented.
+      responses:
+        '200': { $ref: '#/components/responses/NoteList' }
+  /notes/{noteId}:
+    get:
+      operationId: getNote
+      summary: Get a note with its content
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: If-None-Match
+          in: header
+          required: false
+          description: Answer 304 when this ETag matches the current note.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The note.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SingleNote' }
+        '304':
+          description: The note has not changed.
+  /teams:
+    get:
+      operationId: listTeams
+      summary: List the user's teams
+      description: No paging is documented.
+      responses:
+        '200':
+          description: The teams.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Team' }
+  /teams/{teampath}/notes:
+    get:
+      operationId: listTeamNotes
+      summary: List a team's notes
+      description: The notes of one team, without their content. No paging is documented.
+      parameters:
+        - name: teampath
+          in: path
+          required: true
+          description: The team's `path`.
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/NoteList' }
+components:
+  securitySchemes:
+    hackmdToken:
+      type: http
+      scheme: bearer
+      description: >-
+        A personal API token. In HackMD, open Settings, then API, and choose
+        Create API token. HackMD shows it only once.
+  responses:
+    NoteList:
+      description: The notes.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Note' }
+  schemas:
+    User:
+      type: object
+      required: [id, name, userPath]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, nullable: true }
+        userPath: { type: string }
+        photo: { type: string }
+        upgraded: { type: boolean }
+        teams:
+          type: array
+          items: { $ref: '#/components/schemas/Team' }
+      additionalProperties: true
+    Team:
+      type: object
+      required: [id, name, path]
+      properties:
+        id: { type: string }
+        ownerId: { type: string, nullable: true }
+        name: { type: string }
+        logo: { type: string }
+        path: { type: string, description: The path segment that identifies the team in the API. }
+        description: { type: string, nullable: true }
+        visibility: { type: string, enum: [public, private] }
+        upgraded: { type: boolean }
+        createdAt: { type: number }
+      additionalProperties: true
+    Note:
+      type: object
+      required: [id, title, createdAt, lastChangedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        createdAt: { type: number }
+        lastChangedAt: { type: number }
+        titleUpdatedAt: { type: number, nullable: true }
+        tagsUpdatedAt: { type: number, nullable: true }
+        lastChangeUser:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SimpleUserProfile'
+        publishType: { type: string, enum: [edit, view, slide, book] }
+        publishedAt: { type: number, nullable: true }
+        publishLink: { type: string }
+        permalink: { type: string, nullable: true }
+        shortId: { type: string }
+        userPath: { type: string, nullable: true }
+        teamPath: { type: string, nullable: true }
+        readPermission: { $ref: '#/components/schemas/NotePermissionRole' }
+        writePermission: { $ref: '#/components/schemas/NotePermissionRole' }
+        folderPaths:
+          type: array
+          items: { $ref: '#/components/schemas/FolderPath' }
+      additionalProperties: true
+    SingleNote:
+      allOf:
+        - $ref: '#/components/schemas/Note'
+        - type: object
+          required: [content]
+          properties:
+            content: { type: string, description: The note's Markdown. }
+    NotePermissionRole:
+      type: string
+      enum: [owner, signed_in, guest]
+    SimpleUserProfile:
+      type: object
+      properties:
+        name: { type: string }
+        userPath: { type: string }
+        photo: { type: string }
+        biography: { type: string, nullable: true }
+    FolderPath:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        icon: { type: string, nullable: true }
+        color: { type: string, nullable: true }
+        parentId: { type: string, nullable: true }
+        clientId: { type: string }

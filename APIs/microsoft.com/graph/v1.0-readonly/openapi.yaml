@@ -1,0 +1,4358 @@
+openapi: 3.0.4
+info:
+  title: Microsoft Graph (read-only Outlook and OneDrive subset)
+  version: v1.0-readonly
+  description: Read-only subset of Microsoft Graph v1.0 for a signed-in person's own mail, contacts, calendar and OneDrive.
+  contact:
+    name: Microsoft Graph documentation
+    url: https://learn.microsoft.com/graph/overview
+  x-origin:
+  - format: openapi
+    version: '3.0'
+    url: https://raw.githubusercontent.com/microsoftgraph/msgraph-metadata/fd42f0e5bcd96b0c5edd5e62e2956a1dc1c5d17a/openapi/v1.0/openapi.yaml
+  x-conversion:
+  - Extracted from APIs/microsoft.com/graph/v1.0/openapi.yaml in this repository at commit 21b1e18a7bad76716bb77ec54ac331fac507f27a.
+    The v1.0-readonly directory/version is the subset's version, not a Microsoft release.
+  - Kept GET operations on /me only, without $search, $filter, $count, $orderby and $expand. Schemas are the vendor's, with
+    navigation properties, discriminators and x-ms-* members left out. Some summaries and descriptions are shortened or corrected.
+  - /me/drive/items/{driveItem-id} and the /me/drive delta paths are not in the vendor document, which has them under /drives/{drive-id}/items/{driveItem-id}.
+    They are added from https://learn.microsoft.com/graph/api/driveitem-get and https://learn.microsoft.com/graph/api/driveitem-delta,
+    read 2026-12-23.
+  - The vendor document declares no security scheme. Delegated OAuth and the scope of each operation are added from https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow
+    and the permission table of each operation's reference page.
+  - Dropped `@odata.type` from every `required` list. Microsoft's example answers leave it out of ordinary mail,
+    contact, event and file objects.
+servers:
+- url: https://graph.microsoft.com/v1.0
+paths:
+  /me:
+    get:
+      operationId: me.user.GetUser
+      summary: Get the signed-in user
+      description: Retrieve the properties and relationships of user object. This operation returns by default only a subset
+        of the more commonly used properties for each user. These default properties are noted in the Properties section.
+        To get properties that are not returned by default, do a GET operation for the user and specify the properties in
+        a $select OData query option. Because the user resource supports extensions, you can also use the GET operation to
+        get custom properties and extension data in a user instance. Customers through Microsoft Entra ID for customers can
+        also use this API operation to retrieve their details.
+      parameters:
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.user'
+      security:
+      - microsoftDelegated:
+        - User.Read
+        - offline_access
+  /me/messages:
+    get:
+      operationId: me.ListMessages
+      summary: List messages
+      description: Messages in the signed-in user's mailbox, in every folder, including Deleted Items.
+      parameters:
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.messageCollectionResponse'
+      security:
+      - microsoftDelegated:
+        - Mail.Read
+  /me/messages/{message-id}:
+    get:
+      operationId: me.GetMessages
+      summary: Get a message
+      description: One message, with its body.
+      parameters:
+      - name: message-id
+        in: path
+        description: The unique identifier of message
+        required: true
+        schema:
+          type: string
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved navigation property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.message'
+      security:
+      - microsoftDelegated:
+        - Mail.Read
+  /me/messages/{message-id}/attachments:
+    get:
+      operationId: me.messages.ListAttachments
+      summary: List attachments
+      description: The attachments of one message.
+      parameters:
+      - name: message-id
+        in: path
+        description: The unique identifier of message
+        required: true
+        schema:
+          type: string
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.attachmentCollectionResponse'
+      security:
+      - microsoftDelegated:
+        - Mail.Read
+  /me/mailFolders:
+    get:
+      operationId: me.ListMailFolders
+      summary: List mail folders
+      description: Folders directly under the root of the mailbox. Child folders are not included.
+      parameters:
+      - name: includeHiddenFolders
+        in: query
+        description: Include Hidden Folders
+        schema:
+          type: string
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.mailFolderCollectionResponse'
+      security:
+      - microsoftDelegated:
+        - Mail.Read
+  /me/contacts:
+    get:
+      operationId: me.ListContacts
+      summary: List contacts
+      description: Contacts in the signed-in user's default Contacts folder.
+      parameters:
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.contactCollectionResponse'
+      security:
+      - microsoftDelegated:
+        - Contacts.Read
+  /me/contacts/{contact-id}:
+    get:
+      operationId: me.GetContacts
+      summary: Get a contact
+      description: One contact.
+      parameters:
+      - name: contact-id
+        in: path
+        description: The unique identifier of contact
+        required: true
+        schema:
+          type: string
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved navigation property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.contact'
+      security:
+      - microsoftDelegated:
+        - Contacts.Read
+  /me/calendars:
+    get:
+      operationId: me.ListCalendars
+      summary: List calendars
+      description: The signed-in user's calendars.
+      parameters:
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.calendarCollectionResponse'
+      security:
+      - microsoftDelegated:
+        - Calendars.Read
+  /me/events:
+    get:
+      operationId: me.ListEvents
+      summary: List events
+      description: 'Events in the signed-in user''s default calendar: single instance meetings and series masters.'
+      parameters:
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.eventCollectionResponse'
+      security:
+      - microsoftDelegated:
+        - Calendars.Read
+  /me/events/{event-id}:
+    get:
+      operationId: me.GetEvents
+      summary: Get an event
+      description: One event.
+      parameters:
+      - name: event-id
+        in: path
+        description: The unique identifier of event
+        required: true
+        schema:
+          type: string
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved navigation property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.event'
+      security:
+      - microsoftDelegated:
+        - Calendars.Read
+  /me/drive:
+    get:
+      operationId: me.GetDrive
+      summary: Get the drive
+      description: The signed-in user's OneDrive.
+      parameters:
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved navigation property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.drive'
+      security:
+      - microsoftDelegated:
+        - Files.Read
+  /me/drive/items/{driveItem-id}:
+    get:
+      operationId: me.drive.items.GetItem
+      summary: Get a drive item
+      description: One file or folder.
+      parameters:
+      - name: driveItem-id
+        in: path
+        description: The unique identifier of driveItem
+        required: true
+        schema:
+          type: string
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Retrieved navigation property
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/microsoft.graph.driveItem'
+      security:
+      - microsoftDelegated:
+        - Files.Read
+  /me/drive/root/delta:
+    get:
+      operationId: me.drive.root.Delta
+      summary: List every item in the drive
+      description: Every file and folder in the drive, in pages. The last page has `@odata.deltaLink` instead of `@odata.nextLink`.
+        Microsoft says the same item can appear more than once, and that the last occurrence is the one to use.
+      parameters:
+      - name: token
+        in: query
+        required: false
+        description: The page or state token from an earlier response.
+        schema:
+          type: string
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Success
+          content:
+            application/json:
+              schema:
+                title: Collection of driveItem
+                type: object
+                allOf:
+                - $ref: '#/components/schemas/BaseDeltaFunctionResponse'
+                - type: object
+                  properties:
+                    value:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/microsoft.graph.driveItem'
+      security:
+      - microsoftDelegated:
+        - Files.Read
+  /me/drive/root/delta(token={token}):
+    get:
+      operationId: me.drive.root.DeltaByToken
+      summary: List every item in the drive
+      description: The function form of the same request, which a next-page link can use.
+      parameters:
+      - name: token
+        in: path
+        required: true
+        description: The page or state token from an earlier response.
+        schema:
+          type: string
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Success
+          content:
+            application/json:
+              schema:
+                title: Collection of driveItem
+                type: object
+                allOf:
+                - $ref: '#/components/schemas/BaseDeltaFunctionResponse'
+                - type: object
+                  properties:
+                    value:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/microsoft.graph.driveItem'
+      security:
+      - microsoftDelegated:
+        - Files.Read
+  /me/drive/delta(token={token}):
+    get:
+      operationId: me.drive.DeltaByToken
+      summary: List every item in the drive
+      description: The function form without `root`, as in the next-page link of Microsoft's example.
+      parameters:
+      - name: token
+        in: path
+        required: true
+        description: The page or state token from an earlier response.
+        schema:
+          type: string
+      - name: $top
+        in: query
+        description: Show only the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+        example: 50
+      - name: $skip
+        in: query
+        description: Skip the first n items
+        style: form
+        explode: false
+        schema:
+          minimum: 0
+          type: integer
+      - name: $select
+        in: query
+        description: Select properties to be returned
+        style: form
+        explode: false
+        schema:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+      responses:
+        2XX:
+          description: Success
+          content:
+            application/json:
+              schema:
+                title: Collection of driveItem
+                type: object
+                allOf:
+                - $ref: '#/components/schemas/BaseDeltaFunctionResponse'
+                - type: object
+                  properties:
+                    value:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/microsoft.graph.driveItem'
+      security:
+      - microsoftDelegated:
+        - Files.Read
+components:
+  schemas:
+    BaseCollectionPaginationCountResponse:
+      title: Base collection pagination and count responses
+      type: object
+      properties:
+        '@odata.count':
+          type: integer
+          format: int64
+          nullable: true
+        '@odata.nextLink':
+          type: string
+          nullable: true
+    BaseDeltaFunctionResponse:
+      title: Base delta function response
+      type: object
+      properties:
+        '@odata.nextLink':
+          type: string
+          nullable: true
+        '@odata.deltaLink':
+          type: string
+          nullable: true
+    ReferenceNumeric:
+      enum:
+      - -INF
+      - INF
+      - NaN
+      type: string
+      nullable: true
+    microsoft.graph.album:
+      title: album
+      type: object
+      properties:
+        coverImageItemId:
+          type: string
+          description: Unique identifier of the driveItem that is the cover of the album.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.assignedLicense:
+      title: assignedLicense
+      type: object
+      properties:
+        disabledPlans:
+          type: array
+          items:
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            type: string
+            format: uuid
+          description: A collection of the unique identifiers for plans that have been disabled. IDs are available in servicePlans
+            > servicePlanId in the tenant's subscribedSkus or serviceStatus > servicePlanId in the tenant's companySubscription.
+        skuId:
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+          type: string
+          description: The unique identifier for the SKU. Corresponds to the skuId from subscribedSkus or companySubscription.
+          format: uuid
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.assignedPlan:
+      title: assignedPlan
+      type: object
+      properties:
+        assignedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The date and time at which the plan was assigned. The Timestamp type represents date and time information
+            using ISO 8601 format and is always in UTC time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z.
+          format: date-time
+          nullable: true
+        capabilityStatus:
+          type: string
+          description: Condition of the capability assignment. The possible values are Enabled, Warning, Suspended, Deleted,
+            LockedOut. See a detailed description of each value.
+          nullable: true
+        service:
+          type: string
+          description: The name of the service; for example, exchange.
+          nullable: true
+        servicePlanId:
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+          type: string
+          description: A GUID that identifies the service plan. For a complete list of GUIDs and their equivalent friendly
+            service names, see Product names and service plan identifiers for licensing.
+          format: uuid
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.attachment:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.entity'
+      - title: attachment
+        type: object
+        properties:
+          contentType:
+            type: string
+            description: The MIME type.
+            nullable: true
+          isInline:
+            type: boolean
+            description: true if the attachment is an inline attachment; otherwise, false.
+          lastModifiedDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The Timestamp type represents date and time information using ISO 8601 format and is always in UTC
+              time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z
+            format: date-time
+            nullable: true
+          name:
+            type: string
+            description: The attachment's file name.
+            nullable: true
+          size:
+            maximum: 2147483647
+            minimum: -2147483648
+            type: number
+            description: The length of the attachment in bytes.
+            format: int32
+          '@odata.type':
+            type: string
+    microsoft.graph.attachmentCollectionResponse:
+      title: Collection of attachment
+      type: object
+      allOf:
+      - $ref: '#/components/schemas/BaseCollectionPaginationCountResponse'
+      - type: object
+        properties:
+          value:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.attachment'
+    microsoft.graph.attendee:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.attendeeBase'
+      - title: attendee
+        type: object
+        properties:
+          proposedNewTime:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.timeSlot'
+            - type: object
+              nullable: true
+            description: An alternate date/time proposed by the attendee for a meeting request to start and end. If the attendee
+              hasn't proposed another time, then this property isn't included in a response of a GET event.
+          status:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.responseStatus'
+            - type: object
+              nullable: true
+            description: The attendee's response (none, accepted, declined, etc.) for the event and date-time that the response
+              was sent.
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.attendee'
+    microsoft.graph.attendeeBase:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.recipient'
+      - title: attendeeBase
+        type: object
+        properties:
+          type:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.attendeeType'
+            - type: object
+              nullable: true
+            description: 'The type of attendee. The possible values are: required, optional, resource. Currently if the attendee
+              is a person, findMeetingTimes always considers the person is of the Required type.'
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.attendeeBase'
+    microsoft.graph.attendeeType:
+      title: attendeeType
+      enum:
+      - required
+      - optional
+      - resource
+      type: string
+    microsoft.graph.audio:
+      title: audio
+      type: object
+      properties:
+        album:
+          type: string
+          description: The title of the album for this audio file.
+          nullable: true
+        albumArtist:
+          type: string
+          description: The artist named on the album for the audio file.
+          nullable: true
+        artist:
+          type: string
+          description: The performing artist for the audio file.
+          nullable: true
+        bitrate:
+          type: number
+          description: Bitrate expressed in kbps.
+          format: int64
+          nullable: true
+        composers:
+          type: string
+          description: The name of the composer of the audio file.
+          nullable: true
+        copyright:
+          type: string
+          description: Copyright information for the audio file.
+          nullable: true
+        disc:
+          maximum: 32767
+          minimum: -32768
+          type: number
+          description: The number of the disc this audio file came from.
+          format: int16
+          nullable: true
+        discCount:
+          maximum: 32767
+          minimum: -32768
+          type: number
+          description: The total number of discs in this album.
+          format: int16
+          nullable: true
+        duration:
+          type: number
+          description: Duration of the audio file, expressed in milliseconds
+          format: int64
+          nullable: true
+        genre:
+          type: string
+          description: The genre of this audio file.
+          nullable: true
+        hasDrm:
+          type: boolean
+          description: Indicates if the file is protected with digital rights management.
+          nullable: true
+        isVariableBitrate:
+          type: boolean
+          description: Indicates if the file is encoded with a variable bitrate.
+          nullable: true
+        title:
+          type: string
+          description: The title of the audio file.
+          nullable: true
+        track:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The number of the track on the original disc for this audio file.
+          format: int32
+          nullable: true
+        trackCount:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The total number of tracks on the original disc for this audio file.
+          format: int32
+          nullable: true
+        year:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The year the audio file was recorded.
+          format: int32
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.authorizationInfo:
+      title: authorizationInfo
+      type: object
+      properties:
+        certificateUserIds:
+          type: array
+          items:
+            type: string
+            nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.automaticRepliesSetting:
+      title: automaticRepliesSetting
+      type: object
+      properties:
+        externalAudience:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.externalAudienceScope'
+          - type: object
+            nullable: true
+          description: 'The set of audience external to the signed-in user''s organization who will receive the ExternalReplyMessage,
+            if Status is AlwaysEnabled or Scheduled. The possible values are: none, contactsOnly, all.'
+        externalReplyMessage:
+          type: string
+          description: The automatic reply to send to the specified external audience, if Status is AlwaysEnabled or Scheduled.
+          nullable: true
+        internalReplyMessage:
+          type: string
+          description: The automatic reply to send to the audience internal to the signed-in user's organization, if Status
+            is AlwaysEnabled or Scheduled.
+          nullable: true
+        scheduledEndDateTime:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+          - type: object
+            nullable: true
+          description: The date and time that automatic replies are set to end, if Status is set to Scheduled.
+        scheduledStartDateTime:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+          - type: object
+            nullable: true
+          description: The date and time that automatic replies are set to begin, if Status is set to Scheduled.
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.automaticRepliesStatus'
+          - type: object
+            nullable: true
+          description: 'Configurations status for automatic replies. The possible values are: disabled, alwaysEnabled, scheduled.'
+        '@odata.type':
+          type: string
+    microsoft.graph.automaticRepliesStatus:
+      title: automaticRepliesStatus
+      enum:
+      - disabled
+      - alwaysEnabled
+      - scheduled
+      type: string
+    microsoft.graph.baseItem:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.entity'
+      - title: baseItem
+        type: object
+        properties:
+          createdBy:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.identitySet'
+            - type: object
+              nullable: true
+            description: Identity of the user, device, or application that created the item. Read-only.
+          createdDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: Date and time of item creation. Read-only.
+            format: date-time
+          description:
+            type: string
+            description: Provides a user-visible description of the item. Optional.
+            nullable: true
+          eTag:
+            type: string
+            description: ETag for the item. Read-only.
+            nullable: true
+          lastModifiedBy:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.identitySet'
+            - type: object
+              nullable: true
+            description: Identity of the user, device, and application that last modified the item. Read-only.
+          lastModifiedDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: Date and time the item was last modified. Read-only.
+            format: date-time
+          name:
+            type: string
+            description: The name of the item. Read-write.
+            nullable: true
+          parentReference:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.itemReference'
+            - type: object
+              nullable: true
+            description: Parent information, if the item has a parent. Read-write.
+          webUrl:
+            type: string
+            description: URL that either displays the resource in the browser (for Office file formats), or is a direct link
+              to the file (for other formats). Read-only.
+            nullable: true
+          '@odata.type':
+            type: string
+    microsoft.graph.bodyType:
+      title: bodyType
+      enum:
+      - text
+      - html
+      type: string
+    microsoft.graph.bundle:
+      title: bundle
+      type: object
+      properties:
+        album:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.album'
+          - type: object
+            nullable: true
+          description: If the bundle is an album, then the album property is included
+        childCount:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Number of children contained immediately within this container.
+          format: int32
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.calendar:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.entity'
+      - title: calendar
+        type: object
+        properties:
+          allowedOnlineMeetingProviders:
+            type: array
+            items:
+              anyOf:
+              - $ref: '#/components/schemas/microsoft.graph.onlineMeetingProviderType'
+              - type: object
+                nullable: true
+            description: 'Represent the online meeting service providers that can be used to create online meetings in this
+              calendar. The possible values are: unknown, skypeForBusiness, skypeForConsumer, teamsForBusiness.'
+          canEdit:
+            type: boolean
+            description: true if the user can write to the calendar, false otherwise. This property is true for the user who
+              created the calendar. This property is also true for a user who shared a calendar and granted write access.
+            nullable: true
+          canShare:
+            type: boolean
+            description: true if the user has permission to share the calendar, false otherwise. Only the user who created
+              the calendar can share it.
+            nullable: true
+          canViewPrivateItems:
+            type: boolean
+            description: If true, the user can read calendar items that have been marked private, false otherwise.
+            nullable: true
+          changeKey:
+            type: string
+            description: Identifies the version of the calendar object. Every time the calendar is changed, changeKey changes
+              as well. This allows Exchange to apply changes to the correct version of the object. Read-only.
+            nullable: true
+          color:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.calendarColor'
+            - type: object
+              nullable: true
+            description: 'Specifies the color theme to distinguish the calendar from other calendars in a UI. The property
+              values are: auto, lightBlue, lightGreen, lightOrange, lightGray, lightYellow, lightTeal, lightPink, lightBrown,
+              lightRed, maxColor.'
+          defaultOnlineMeetingProvider:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.onlineMeetingProviderType'
+            - type: object
+              nullable: true
+            description: 'The default online meeting provider for meetings sent from this calendar. The possible values are:
+              unknown, skypeForBusiness, skypeForConsumer, teamsForBusiness.'
+          hexColor:
+            type: string
+            description: The calendar color, expressed in a hex color code of three hexadecimal values, each ranging from
+              00 to FF and representing the red, green, or blue components of the color in the RGB color space. If the user
+              has never explicitly set a color for the calendar, this property is empty. Read-only.
+            nullable: true
+          isDefaultCalendar:
+            type: boolean
+            description: true if this is the default calendar where new events are created by default, false otherwise.
+            nullable: true
+          isRemovable:
+            type: boolean
+            description: Indicates whether this user calendar can be deleted from the user mailbox.
+            nullable: true
+          isTallyingResponses:
+            type: boolean
+            description: Indicates whether this user calendar supports tracking of meeting responses. Only meeting invites
+              sent from users' primary calendars support tracking of meeting responses.
+            nullable: true
+          name:
+            type: string
+            description: The calendar name.
+            nullable: true
+          owner:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.emailAddress'
+            - type: object
+              nullable: true
+            description: If set, this represents the user who created or added the calendar. For a calendar that the user
+              created or added, the owner property is set to the user. For a calendar shared with the user, the owner property
+              is set to the person who shared that calendar with the user.
+          '@odata.type':
+            type: string
+    microsoft.graph.calendarCollectionResponse:
+      title: Collection of calendar
+      type: object
+      allOf:
+      - $ref: '#/components/schemas/BaseCollectionPaginationCountResponse'
+      - type: object
+        properties:
+          value:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.calendar'
+    microsoft.graph.calendarColor:
+      title: calendarColor
+      enum:
+      - auto
+      - lightBlue
+      - lightGreen
+      - lightOrange
+      - lightGray
+      - lightYellow
+      - lightTeal
+      - lightPink
+      - lightBrown
+      - lightRed
+      - maxColor
+      type: string
+    microsoft.graph.contact:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.outlookItem'
+      - title: contact
+        type: object
+        properties:
+          assistantName:
+            type: string
+            description: The name of the contact's assistant.
+            nullable: true
+          birthday:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The contact's birthday. The Timestamp type represents date and time information using ISO 8601 format
+              and is always in UTC time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z
+            format: date-time
+            nullable: true
+          businessAddress:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.physicalAddress'
+            - type: object
+              nullable: true
+            description: The contact's business address.
+          businessHomePage:
+            type: string
+            description: The business home page of the contact.
+            nullable: true
+          businessPhones:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: The contact's business phone numbers.
+          children:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: The names of the contact's children.
+          companyName:
+            type: string
+            description: The name of the contact's company.
+            nullable: true
+          department:
+            type: string
+            description: The contact's department.
+            nullable: true
+          displayName:
+            type: string
+            description: The contact's display name. You can specify the display name in a create or update operation. Note
+              that later updates to other properties may cause an automatically generated value to overwrite the displayName
+              value you have specified. To preserve a pre-existing value, always include it as displayName in an update operation.
+            nullable: true
+          emailAddresses:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.emailAddress'
+            description: The contact's email addresses.
+          fileAs:
+            type: string
+            description: The name the contact is filed under.
+            nullable: true
+          generation:
+            type: string
+            description: The contact's suffix.
+            nullable: true
+          givenName:
+            type: string
+            description: The contact's given name.
+            nullable: true
+          homeAddress:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.physicalAddress'
+            - type: object
+              nullable: true
+            description: The contact's home address.
+          homePhones:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: The contact's home phone numbers.
+          imAddresses:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: The contact's instant messaging (IM) addresses.
+          initials:
+            type: string
+            description: The contact's initials.
+            nullable: true
+          jobTitle:
+            type: string
+            description: The contact’s job title.
+            nullable: true
+          manager:
+            type: string
+            description: The name of the contact's manager.
+            nullable: true
+          middleName:
+            type: string
+            description: The contact's middle name.
+            nullable: true
+          mobilePhone:
+            type: string
+            description: The contact's mobile phone number.
+            nullable: true
+          nickName:
+            type: string
+            description: The contact's nickname.
+            nullable: true
+          officeLocation:
+            type: string
+            description: The location of the contact's office.
+            nullable: true
+          otherAddress:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.physicalAddress'
+            - type: object
+              nullable: true
+            description: Other addresses for the contact.
+          parentFolderId:
+            type: string
+            description: The ID of the contact's parent folder.
+            nullable: true
+          personalNotes:
+            type: string
+            description: The user's notes about the contact.
+            nullable: true
+          primaryEmailAddress:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.emailAddress'
+            - type: object
+              nullable: true
+            description: The contact's primary email address.
+          profession:
+            type: string
+            description: The contact's profession.
+            nullable: true
+          secondaryEmailAddress:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.emailAddress'
+            - type: object
+              nullable: true
+            description: The contact's secondary email address.
+          spouseName:
+            type: string
+            description: The name of the contact's spouse/partner.
+            nullable: true
+          surname:
+            type: string
+            description: The contact's surname.
+            nullable: true
+          tertiaryEmailAddress:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.emailAddress'
+            - type: object
+              nullable: true
+            description: The contact's tertiary email address.
+          title:
+            type: string
+            description: The contact's title.
+            nullable: true
+          yomiCompanyName:
+            type: string
+            description: The phonetic Japanese company name of the contact.
+            nullable: true
+          yomiGivenName:
+            type: string
+            description: The phonetic Japanese given name (first name) of the contact.
+            nullable: true
+          yomiSurname:
+            type: string
+            description: The phonetic Japanese surname (last name)  of the contact.
+            nullable: true
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.contact'
+    microsoft.graph.contactCollectionResponse:
+      title: Collection of contact
+      type: object
+      allOf:
+      - $ref: '#/components/schemas/BaseCollectionPaginationCountResponse'
+      - type: object
+        properties:
+          value:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.contact'
+    microsoft.graph.customSecurityAttributeValue:
+      title: customSecurityAttributeValue
+      type: object
+      properties:
+        '@odata.type':
+          type: string
+    microsoft.graph.dateTimeTimeZone:
+      title: dateTimeTimeZone
+      type: object
+      properties:
+        dateTime:
+          type: string
+          description: A single point of time in a combined date and time representation ({date}T{time}; for example, 2017-08-29T04:00:00.0000000).
+        timeZone:
+          type: string
+          description: Represents a time zone, for example, 'Pacific Standard Time'. See below for more possible values.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.dayOfWeek:
+      title: dayOfWeek
+      enum:
+      - sunday
+      - monday
+      - tuesday
+      - wednesday
+      - thursday
+      - friday
+      - saturday
+      type: string
+    microsoft.graph.delegateMeetingMessageDeliveryOptions:
+      title: delegateMeetingMessageDeliveryOptions
+      enum:
+      - sendToDelegateAndInformationToPrincipal
+      - sendToDelegateAndPrincipal
+      - sendToDelegateOnly
+      type: string
+    microsoft.graph.deleted:
+      title: deleted
+      type: object
+      properties:
+        state:
+          type: string
+          description: Represents the state of the deleted item.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.directoryObject:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.entity'
+      - title: directoryObject
+        type: object
+        properties:
+          deletedDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: Date and time when this object was deleted. Always null when the object hasn't been deleted.
+            format: date-time
+            nullable: true
+          '@odata.type':
+            type: string
+    microsoft.graph.drive:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.baseItem'
+      - title: drive
+        type: object
+        properties:
+          driveType:
+            type: string
+            description: Describes the type of drive represented by this resource. OneDrive personal drives return personal.
+              OneDrive for Business returns business. SharePoint document libraries return documentLibrary. Read-only.
+            nullable: true
+          owner:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.identitySet'
+            - type: object
+              nullable: true
+            description: Optional. The user account that owns the drive. Read-only.
+          quota:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.quota'
+            - type: object
+              nullable: true
+            description: Optional. Information about the drive's storage space quota. Read-only.
+          sharePointIds:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.sharepointIds'
+            - type: object
+              nullable: true
+          system:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.systemFacet'
+            - type: object
+              nullable: true
+            description: If present, indicates that it's a system-managed drive. Read-only.
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.drive'
+    microsoft.graph.driveItem:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.baseItem'
+      - title: driveItem
+        type: object
+        properties:
+          audio:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.audio'
+            - type: object
+              nullable: true
+            description: Audio metadata, if the item is an audio file. Read-only. Read-only. Only on OneDrive Personal.
+          bundle:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.bundle'
+            - type: object
+              nullable: true
+            description: Bundle metadata, if the item is a bundle. Read-only.
+          content:
+            type: string
+            description: The content stream, if the item represents a file.
+            format: base64url
+            nullable: true
+          cTag:
+            type: string
+            description: An eTag for the content of the item. This eTag isn't changed if only the metadata is changed. Note
+              This property isn't returned if the item is a folder. Read-only.
+            nullable: true
+          deleted:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.deleted'
+            - type: object
+              nullable: true
+            description: Information about the deleted state of the item. Read-only.
+          file:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.file'
+            - type: object
+              nullable: true
+            description: File metadata, if the item is a file. Read-only.
+          fileSystemInfo:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.fileSystemInfo'
+            - type: object
+              nullable: true
+            description: File system information on client. Read-write.
+          folder:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.folder'
+            - type: object
+              nullable: true
+            description: Folder metadata, if the item is a folder. Read-only.
+          image:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.image'
+            - type: object
+              nullable: true
+            description: Image metadata, if the item is an image. Read-only.
+          location:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.geoCoordinates'
+            - type: object
+              nullable: true
+            description: Location metadata, if the item has location data. Read-only.
+          malware:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.malware'
+            - type: object
+              nullable: true
+            description: Malware metadata, if the item was detected to contain malware. Read-only.
+          package:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.package'
+            - type: object
+              nullable: true
+            description: If present, indicates that this item is a package instead of a folder or file. Packages are treated
+              like files in some contexts and folders in others. Read-only.
+          pendingOperations:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.pendingOperations'
+            - type: object
+              nullable: true
+            description: If present, indicates that one or more operations that might affect the state of the driveItem are
+              pending completion. Read-only.
+          photo:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.photo'
+            - type: object
+              nullable: true
+            description: Photo metadata, if the item is a photo. Read-only.
+          publication:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.publicationFacet'
+            - type: object
+              nullable: true
+            description: Provides information about the published or checked-out state of an item, in locations that support
+              such actions. This property isn't returned by default. Read-only.
+          remoteItem:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.remoteItem'
+            - type: object
+              nullable: true
+            description: Remote item data, if the item is shared from a drive other than the one being accessed. Read-only.
+          root:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.root'
+            - type: object
+              nullable: true
+            description: If this property is non-null, it indicates that the driveItem is the top-most driveItem in the drive.
+          searchResult:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.searchResult'
+            - type: object
+              nullable: true
+            description: Search metadata, if the item is from a search result. Read-only.
+          shared:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.shared'
+            - type: object
+              nullable: true
+            description: Indicates that the item was shared with others and provides information about the shared state of
+              the item. Read-only.
+          sharepointIds:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.sharepointIds'
+            - type: object
+              nullable: true
+            description: Returns identifiers useful for SharePoint REST compatibility. Read-only.
+          size:
+            type: number
+            description: Size of the item in bytes. Read-only.
+            format: int64
+            nullable: true
+          specialFolder:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.specialFolder'
+            - type: object
+              nullable: true
+            description: If the current item is also available as a special folder, this facet is returned. Read-only.
+          video:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.video'
+            - type: object
+              nullable: true
+            description: Video metadata, if the item is a video. Read-only.
+          webDavUrl:
+            type: string
+            description: WebDAV compatible URL for the item.
+            nullable: true
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.driveItem'
+    microsoft.graph.emailAddress:
+      title: emailAddress
+      type: object
+      properties:
+        address:
+          type: string
+          description: The email address of the person or entity.
+          nullable: true
+        name:
+          type: string
+          description: The display name of the person or entity.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.employeeOrgData:
+      title: employeeOrgData
+      type: object
+      properties:
+        costCenter:
+          type: string
+          description: The cost center associated with the user. Requires $select to retrieve. Supports $filter.
+          nullable: true
+        division:
+          type: string
+          description: The name of the division in which the user works. Requires $select to retrieve. Supports $filter.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.entity:
+      title: entity
+      type: object
+      properties:
+        id:
+          type: string
+          description: The unique identifier for an entity. Read-only.
+        '@odata.type':
+          type: string
+    microsoft.graph.event:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.outlookItem'
+      - title: event
+        type: object
+        properties:
+          allowNewTimeProposals:
+            type: boolean
+            description: true if the meeting organizer allows invitees to propose a new time when responding; otherwise, false.
+              Optional. The default is true.
+            nullable: true
+          attendees:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.attendee'
+            description: The collection of attendees for the event.
+          body:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.itemBody'
+            - type: object
+              nullable: true
+            description: The body of the message associated with the event. It can be in HTML or text format.
+          bodyPreview:
+            type: string
+            description: The preview of the message associated with the event. It's in text format.
+            nullable: true
+          cancelledOccurrences:
+            type: array
+            items:
+              type: string
+            description: Contains occurrenceId property values of canceled instances in a recurring series, if the event is
+              the series master. Instances in a recurring series that are canceled are called canceled occurences.Requires
+              $select to retrieve. Only returned in a Get operation that specifies the ID (seriesMasterId property value)
+              of a series master event.
+          end:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+            - type: object
+              nullable: true
+            description: The date, time, and time zone that the event ends. By default, the end time is in UTC.
+          hasAttachments:
+            type: boolean
+            description: Set to true if the event has attachments.
+            nullable: true
+          hideAttendees:
+            type: boolean
+            description: When set to true, each attendee only sees themselves in the meeting request and meeting Tracking
+              list. The default is false.
+            nullable: true
+          iCalUId:
+            type: string
+            description: A unique identifier for an event across calendars. This ID is different for each occurrence in a
+              recurring series. Read-only.
+            nullable: true
+          importance:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.importance'
+            - type: object
+              nullable: true
+            description: 'The importance of the event. The possible values are: low, normal, high.'
+          isAllDay:
+            type: boolean
+            description: Set to true if the event lasts all day. If true, regardless of whether it's a single-day or multi-day
+              event, start, and endtime must be set to midnight and be in the same time zone.
+            nullable: true
+          isCancelled:
+            type: boolean
+            description: Set to true if the event has been canceled.
+            nullable: true
+          isDraft:
+            type: boolean
+            description: Set to true if the user has updated the meeting in Outlook but hasn't sent the updates to attendees.
+              Set to false if all changes are sent, or if the event is an appointment without any attendees.
+            nullable: true
+          isOnlineMeeting:
+            type: boolean
+            description: True if this event has online meeting information (that is, onlineMeeting points to an onlineMeetingInfo
+              resource), false otherwise. Default is false (onlineMeeting is null). Optional.  After you set isOnlineMeeting
+              to true, Microsoft Graph initializes onlineMeeting. Subsequently, Outlook ignores any further changes to isOnlineMeeting,
+              and the meeting remains available online.
+            nullable: true
+          isOrganizer:
+            type: boolean
+            description: Set to true if the calendar owner (specified by the owner property of the calendar) is the organizer
+              of the event (specified by the organizer property of the event). It also applies if a delegate organized the
+              event on behalf of the owner.
+            nullable: true
+          isReminderOn:
+            type: boolean
+            description: Set to true if an alert is set to remind the user of the event.
+            nullable: true
+          location:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.location'
+            - type: object
+              nullable: true
+            description: The location of the event.
+          locations:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.location'
+            description: The locations where the event is held or attended from. The location and locations properties always
+              correspond with each other. If you update the location property, any prior locations in the locations collection
+              are removed and replaced by the new location value.
+          onlineMeeting:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.onlineMeetingInfo'
+            - type: object
+              nullable: true
+            description: Details for an attendee to join the meeting online. The default is null. Read-only. After you set
+              the isOnlineMeeting and onlineMeetingProvider properties to enable a meeting online, Microsoft Graph initializes
+              onlineMeeting. When set, the meeting remains available online, and you can't change the isOnlineMeeting, onlineMeetingProvider,
+              and onlneMeeting properties again.
+          onlineMeetingProvider:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.onlineMeetingProviderType'
+            - type: object
+              nullable: true
+            description: Represents the online meeting service provider. By default, onlineMeetingProvider is unknown. The
+              possible values are unknown, teamsForBusiness, skypeForBusiness, and skypeForConsumer. Optional.  After you
+              set onlineMeetingProvider, Microsoft Graph initializes onlineMeeting. Subsequently, you can't change onlineMeetingProvider
+              again, and the meeting remains available online.
+          onlineMeetingUrl:
+            type: string
+            description: A URL for an online meeting. The property is set only when an organizer specifies in Outlook that
+              an event is an online meeting such as Skype. Read-only.To access the URL to join an online meeting, use joinUrl
+              which is exposed via the onlineMeeting property of the event. The onlineMeetingUrl property will be deprecated
+              in the future.
+            nullable: true
+          organizer:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.recipient'
+            - type: object
+              nullable: true
+            description: The organizer of the event.
+          originalEndTimeZone:
+            type: string
+            description: The end time zone that was set when the event was created. A value of tzone://Microsoft/Custom indicates
+              that a legacy custom time zone was set in desktop Outlook.
+            nullable: true
+          originalStart:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: Represents the start time of an event when it's initially created as an occurrence or exception in
+              a recurring series. This property is not returned for events that are single instances. Its date and time information
+              is expressed in ISO 8601 format and is always in UTC. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z
+            format: date-time
+            nullable: true
+          originalStartTimeZone:
+            type: string
+            description: The start time zone that was set when the event was created. A value of tzone://Microsoft/Custom
+              indicates that a legacy custom time zone was set in desktop Outlook.
+            nullable: true
+          recurrence:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.patternedRecurrence'
+            - type: object
+              nullable: true
+            description: The recurrence pattern for the event.
+          reminderMinutesBeforeStart:
+            maximum: 2147483647
+            minimum: -2147483648
+            type: number
+            description: The number of minutes before the event start time that the reminder alert occurs.
+            format: int32
+            nullable: true
+          responseRequested:
+            type: boolean
+            description: Default is true, which represents the organizer would like an invitee to send a response to the event.
+            nullable: true
+          responseStatus:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.responseStatus'
+            - type: object
+              nullable: true
+            description: Indicates the type of response sent in response to an event message.
+          sensitivity:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.sensitivity'
+            - type: object
+              nullable: true
+            description: 'The possible values are: normal, personal, private, and confidential.'
+          seriesMasterId:
+            type: string
+            description: The ID for the recurring series master item, if this event is part of a recurring series.
+            nullable: true
+          showAs:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.freeBusyStatus'
+            - type: object
+              nullable: true
+            description: 'The status to show. The possible values are: free, tentative, busy, oof, workingElsewhere, unknown.'
+          start:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+            - type: object
+              nullable: true
+            description: The start date, time, and time zone of the event. By default, the start time is in UTC.
+          subject:
+            type: string
+            description: The text of the event's subject line.
+            nullable: true
+          transactionId:
+            type: string
+            description: A custom identifier specified by a client app for the server to avoid redundant POST operations in
+              case of client retries to create the same event. It's useful when low network connectivity causes the client
+              to time out before receiving a response from the server for the client's prior create-event request. After you
+              set transactionId when creating an event, you can't change transactionId in a subsequent update. This property
+              is only returned in a response payload if an app has set it. Optional.
+            nullable: true
+          type:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.eventType'
+            - type: object
+              nullable: true
+            description: 'The event type. The possible values are: singleInstance, occurrence, exception, seriesMaster. Read-only'
+          webLink:
+            type: string
+            description: The URL to open the event in Outlook on the web.Outlook on the web opens the event in the browser
+              if you are signed in to your mailbox. Otherwise, Outlook on the web prompts you to sign in.This URL can't be
+              accessed from within an iFrame.
+            nullable: true
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.event'
+    microsoft.graph.eventCollectionResponse:
+      title: Collection of event
+      type: object
+      allOf:
+      - $ref: '#/components/schemas/BaseCollectionPaginationCountResponse'
+      - type: object
+        properties:
+          value:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.event'
+    microsoft.graph.eventType:
+      title: eventType
+      enum:
+      - singleInstance
+      - occurrence
+      - exception
+      - seriesMaster
+      type: string
+    microsoft.graph.externalAudienceScope:
+      title: externalAudienceScope
+      enum:
+      - none
+      - contactsOnly
+      - all
+      type: string
+    microsoft.graph.file:
+      title: file
+      type: object
+      properties:
+        hashes:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.hashes'
+          - type: object
+            nullable: true
+          description: Hashes of the file's binary content, if available. Read-only.
+        mimeType:
+          type: string
+          description: The MIME type for the file. This is determined by logic on the server and might not be the value provided
+            when the file was uploaded. Read-only.
+          nullable: true
+        processingMetadata:
+          type: boolean
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.fileSystemInfo:
+      title: fileSystemInfo
+      type: object
+      properties:
+        createdDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The UTC date and time the file was created on a client.
+          format: date-time
+          nullable: true
+        lastAccessedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The UTC date and time the file was last accessed. Available for the recent file list only.
+          format: date-time
+          nullable: true
+        lastModifiedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The UTC date and time the file was last modified on a client.
+          format: date-time
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.folder:
+      title: folder
+      type: object
+      properties:
+        childCount:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Number of children contained immediately within this container.
+          format: int32
+          nullable: true
+        view:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.folderView'
+          - type: object
+            nullable: true
+          description: A collection of properties defining the recommended view for the folder.
+        '@odata.type':
+          type: string
+    microsoft.graph.folderView:
+      title: folderView
+      type: object
+      properties:
+        sortBy:
+          type: string
+          description: The method by which the folder should be sorted.
+          nullable: true
+        sortOrder:
+          type: string
+          description: If true, indicates that items should be sorted in descending order. Otherwise, items should be sorted
+            ascending.
+          nullable: true
+        viewType:
+          type: string
+          description: The type of view that should be used to represent the folder.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.followupFlag:
+      title: followupFlag
+      type: object
+      properties:
+        completedDateTime:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+          - type: object
+            nullable: true
+          description: The date and time that the follow-up was finished.
+        dueDateTime:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+          - type: object
+            nullable: true
+          description: 'The date and time that the follow-up is to be finished. Note: To set the due date, you must also specify
+            the startDateTime; otherwise, you get a 400 Bad Request response.'
+        flagStatus:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.followupFlagStatus'
+          - type: object
+            nullable: true
+          description: The status for follow-up for an item. Possible values are notFlagged, complete, and flagged.
+        startDateTime:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+          - type: object
+            nullable: true
+          description: The date and time that the follow-up is to begin.
+        '@odata.type':
+          type: string
+    microsoft.graph.followupFlagStatus:
+      title: followupFlagStatus
+      enum:
+      - notFlagged
+      - complete
+      - flagged
+      type: string
+    microsoft.graph.freeBusyStatus:
+      title: freeBusyStatus
+      enum:
+      - unknown
+      - free
+      - tentative
+      - busy
+      - oof
+      - workingElsewhere
+      type: string
+    microsoft.graph.geoCoordinates:
+      title: geoCoordinates
+      type: object
+      properties:
+        altitude:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: Optional. The altitude (height), in feet,  above sea level for the item. Read-only.
+        latitude:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: Optional. The latitude, in decimal, for the item. Read-only.
+        longitude:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: Optional. The longitude, in decimal, for the item. Read-only.
+        '@odata.type':
+          type: string
+    microsoft.graph.hashes:
+      title: hashes
+      type: object
+      properties:
+        crc32Hash:
+          type: string
+          description: The CRC32 value of the file (if available). Read-only.
+          nullable: true
+        quickXorHash:
+          type: string
+          description: A proprietary hash of the file that can be used to determine if the contents of the file change (if
+            available). Read-only.
+          nullable: true
+        sha1Hash:
+          type: string
+          description: SHA1 hash for the contents of the file (if available). Read-only.
+          nullable: true
+        sha256Hash:
+          type: string
+          description: This property isn't supported. Don't use.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.identity:
+      title: identity
+      type: object
+      properties:
+        displayName:
+          type: string
+          description: The display name of the identity.For drive items, the display name might not always be available or
+            up to date. For example, if a user changes their display name the API might show the new value in a future response,
+            but the items associated with the user don't show up as changed when using delta.
+          nullable: true
+        id:
+          type: string
+          description: Unique identifier for the identity or actor. For example, in the access reviews decisions API, this
+            property might record the id of the principal, that is, the group, user, or application that's subject to review.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.identitySet:
+      title: identitySet
+      type: object
+      properties:
+        application:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identity'
+          - type: object
+            nullable: true
+          description: Optional. The application associated with this action.
+        device:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identity'
+          - type: object
+            nullable: true
+          description: Optional. The device associated with this action.
+        user:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identity'
+          - type: object
+            nullable: true
+          description: Optional. The user associated with this action.
+        '@odata.type':
+          type: string
+    microsoft.graph.image:
+      title: image
+      type: object
+      properties:
+        height:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Optional. Height of the image, in pixels. Read-only.
+          format: int32
+          nullable: true
+        width:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Optional. Width of the image, in pixels. Read-only.
+          format: int32
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.importance:
+      title: importance
+      enum:
+      - low
+      - normal
+      - high
+      type: string
+    microsoft.graph.inferenceClassificationType:
+      title: inferenceClassificationType
+      enum:
+      - focused
+      - other
+      type: string
+    microsoft.graph.internetMessageHeader:
+      title: internetMessageHeader
+      type: object
+      properties:
+        name:
+          type: string
+          description: Represents the key in a key-value pair.
+          nullable: true
+        value:
+          type: string
+          description: The value in a key-value pair.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.itemBody:
+      title: itemBody
+      type: object
+      properties:
+        content:
+          type: string
+          description: The content of the item.
+          nullable: true
+        contentType:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.bodyType'
+          - type: object
+            nullable: true
+          description: The type of the content. Possible values are text and html.
+        '@odata.type':
+          type: string
+    microsoft.graph.itemReference:
+      title: itemReference
+      type: object
+      properties:
+        driveId:
+          type: string
+          description: Unique identifier of the drive instance that contains the driveItem. Only returned if the item is located
+            in a drive. Read-only.
+          nullable: true
+        driveType:
+          type: string
+          description: Identifies the type of drive. Only returned if the item is located in a drive. See drive resource for
+            values.
+          nullable: true
+        id:
+          type: string
+          description: Unique identifier of the driveItem in the drive or a listItem in a list. Read-only.
+          nullable: true
+        name:
+          type: string
+          description: The name of the item being referenced. Read-only.
+          nullable: true
+        path:
+          type: string
+          description: Percent-encoded path that can be used to navigate to the item. Read-only.
+          nullable: true
+        shareId:
+          type: string
+          description: A unique identifier for a shared resource that can be accessed via the Shares API.
+          nullable: true
+        sharepointIds:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.sharepointIds'
+          - type: object
+            nullable: true
+          description: Returns identifiers useful for SharePoint REST compatibility. Read-only.
+        siteId:
+          type: string
+          description: For OneDrive for Business and SharePoint, this property represents the ID of the site that contains
+            the parent document library of the driveItem resource or the parent list of the listItem resource. The value is
+            the same as the id property of that site resource. It is an opaque string that consists of three identifiers of
+            the site. For OneDrive, this property is not populated.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.licenseAssignmentState:
+      title: licenseAssignmentState
+      type: object
+      properties:
+        assignedByGroup:
+          type: string
+          description: Indicates whether the license is directly-assigned or inherited from a group. If directly-assigned,
+            this field is null; if inherited through a group membership, this field contains the ID of the group. Read-Only.
+          nullable: true
+        disabledPlans:
+          type: array
+          items:
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            type: string
+            format: uuid
+            nullable: true
+          description: The service plans that are disabled in this assignment. Read-Only.
+        error:
+          type: string
+          description: License assignment failure error. If the license is assigned successfully, this field will be Null.
+            Read-Only. The possible values are CountViolation, MutuallyExclusiveViolation, DependencyViolation, ProhibitedInUsageLocationViolation,
+            UniquenessViolation, and Other. For more information on how to identify and resolve license assignment errors,
+            see here.
+          nullable: true
+        lastUpdatedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The timestamp when the state of the license assignment was last updated.
+          format: date-time
+          nullable: true
+        skuId:
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+          type: string
+          description: The unique identifier for the SKU. Read-Only.
+          format: uuid
+          nullable: true
+        state:
+          type: string
+          description: Indicate the current state of this assignment. Read-Only. The possible values are Active, ActiveWithError,
+            Disabled, and Error.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.localeInfo:
+      title: localeInfo
+      type: object
+      properties:
+        displayName:
+          type: string
+          description: A name representing the user's locale in natural language, for example, 'English (United States)'.
+          nullable: true
+        locale:
+          type: string
+          description: A locale representation for the user, which includes the user's preferred language and country/region.
+            For example, 'en-us'. The language component follows 2-letter codes as defined in ISO 639-1, and the country component
+            follows 2-letter codes as defined in ISO 3166-1 alpha-2.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.location:
+      title: location
+      type: object
+      properties:
+        address:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.physicalAddress'
+          - type: object
+            nullable: true
+          description: The street address of the location.
+        coordinates:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.outlookGeoCoordinates'
+          - type: object
+            nullable: true
+          description: The geographic coordinates and elevation of the location.
+        displayName:
+          type: string
+          description: The name associated with the location.
+          nullable: true
+        locationEmailAddress:
+          type: string
+          description: Optional email address of the location.
+          nullable: true
+        locationType:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.locationType'
+          - type: object
+            nullable: true
+          description: 'The type of location. The possible values are: default, conferenceRoom, homeAddress, businessAddress,geoCoordinates,
+            streetAddress, hotel, restaurant, localBusiness, postalAddress. Read-only.'
+        locationUri:
+          type: string
+          description: Optional URI representing the location.
+          nullable: true
+        uniqueId:
+          type: string
+          description: For internal use only.
+          nullable: true
+        uniqueIdType:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.locationUniqueIdType'
+          - type: object
+            nullable: true
+          description: For internal use only.
+        '@odata.type':
+          type: string
+    microsoft.graph.locationType:
+      title: locationType
+      enum:
+      - default
+      - conferenceRoom
+      - homeAddress
+      - businessAddress
+      - geoCoordinates
+      - streetAddress
+      - hotel
+      - restaurant
+      - localBusiness
+      - postalAddress
+      type: string
+    microsoft.graph.locationUniqueIdType:
+      title: locationUniqueIdType
+      enum:
+      - unknown
+      - locationStore
+      - directory
+      - private
+      - bing
+      type: string
+    microsoft.graph.mailFolder:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.entity'
+      - title: mailFolder
+        type: object
+        properties:
+          childFolderCount:
+            maximum: 2147483647
+            minimum: -2147483648
+            type: number
+            description: The number of immediate child mailFolders in the current mailFolder.
+            format: int32
+            nullable: true
+          displayName:
+            type: string
+            description: The mailFolder's display name.
+            nullable: true
+          isHidden:
+            type: boolean
+            description: Indicates whether the mailFolder is hidden. This property can be set only when creating the folder.
+              Find more information in Hidden mail folders.
+            nullable: true
+          parentFolderId:
+            type: string
+            description: The unique identifier for the mailFolder's parent mailFolder.
+            nullable: true
+          totalItemCount:
+            maximum: 2147483647
+            minimum: -2147483648
+            type: number
+            description: The number of items in the mailFolder.
+            format: int32
+            nullable: true
+          unreadItemCount:
+            maximum: 2147483647
+            minimum: -2147483648
+            type: number
+            description: The number of items in the mailFolder marked as unread.
+            format: int32
+            nullable: true
+          '@odata.type':
+            type: string
+    microsoft.graph.mailFolderCollectionResponse:
+      title: Collection of mailFolder
+      type: object
+      allOf:
+      - $ref: '#/components/schemas/BaseCollectionPaginationCountResponse'
+      - type: object
+        properties:
+          value:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.mailFolder'
+    microsoft.graph.mailboxSettings:
+      title: mailboxSettings
+      type: object
+      properties:
+        archiveFolder:
+          type: string
+          description: Folder ID of an archive folder for the user.
+          nullable: true
+        automaticRepliesSetting:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.automaticRepliesSetting'
+          - type: object
+            nullable: true
+          description: Configuration settings to automatically notify the sender of an incoming email with a message from
+            the signed-in user.
+        dateFormat:
+          type: string
+          description: The date format for the user's mailbox.
+          nullable: true
+        delegateMeetingMessageDeliveryOptions:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.delegateMeetingMessageDeliveryOptions'
+          - type: object
+            nullable: true
+          description: 'If the user has a calendar delegate, this specifies whether the delegate, mailbox owner, or both receive
+            meeting messages and meeting responses. The possible values are: sendToDelegateAndInformationToPrincipal, sendToDelegateAndPrincipal,
+            sendToDelegateOnly.'
+        language:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.localeInfo'
+          - type: object
+            nullable: true
+          description: The locale information for the user, including the preferred language and country/region.
+        timeFormat:
+          type: string
+          description: The time format for the user's mailbox.
+          nullable: true
+        timeZone:
+          type: string
+          description: The default time zone for the user's mailbox.
+          nullable: true
+        userPurpose:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.userPurpose'
+          - type: object
+            nullable: true
+          description: 'The purpose of the mailbox. Differentiates a mailbox for a single user from a shared mailbox and equipment
+            mailbox in Exchange Online. The possible values are: user, linked, shared, room, equipment, others, unknownFutureValue.
+            Read-only.'
+        workingHours:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.workingHours'
+          - type: object
+            nullable: true
+          description: The days of the week and hours in a specific time zone that the user works.
+        '@odata.type':
+          type: string
+    microsoft.graph.malware:
+      title: malware
+      type: object
+      properties:
+        description:
+          type: string
+          description: Contains the virus details for the malware facet.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.message:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.outlookItem'
+      - title: message
+        type: object
+        properties:
+          bccRecipients:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.recipient'
+            description: 'The Bcc: recipients for the message.'
+          body:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.itemBody'
+            - type: object
+              nullable: true
+            description: The body of the message. It can be in HTML or text format. Find out about safe HTML in a message
+              body.
+          bodyPreview:
+            type: string
+            description: The first 255 characters of the message body. It is in text format.
+            nullable: true
+          ccRecipients:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.recipient'
+            description: 'The Cc: recipients for the message.'
+          conversationId:
+            type: string
+            description: The ID of the conversation the email belongs to.
+            nullable: true
+          conversationIndex:
+            type: string
+            description: Indicates the position of the message within the conversation.
+            format: base64url
+            nullable: true
+          flag:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.followupFlag'
+            - type: object
+              nullable: true
+            description: Indicates the status, start date, due date, or completion date for the message.
+          from:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.recipient'
+            - type: object
+              nullable: true
+            description: The owner of the mailbox from which the message is sent. In most cases, this value is the same as
+              the sender property, except for sharing or delegation scenarios. The value must correspond to the actual mailbox
+              used. Find out more about setting the from and sender properties of a message.
+          hasAttachments:
+            type: boolean
+            description: Indicates whether the message has attachments. This property doesn't include inline attachments,
+              so if a message contains only inline attachments, this property is false. To verify the existence of inline
+              attachments, parse the body property to look for a src attribute, such as <IMG src='cid:image001.jpg@01D26CD8.6C05F070'>.
+            nullable: true
+          importance:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.importance'
+            - type: object
+              nullable: true
+            description: 'The importance of the message. The possible values are: low, normal, and high.'
+          inferenceClassification:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.inferenceClassificationType'
+            - type: object
+              nullable: true
+            description: 'The classification of the message for the user, based on inferred relevance or importance, or on
+              an explicit override. The possible values are: focused or other.'
+          internetMessageHeaders:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.internetMessageHeader'
+            description: A collection of message headers defined by RFC5322. The set includes message headers indicating the
+              network path taken by a message from the sender to the recipient. It can also contain custom message headers
+              that hold app data for the message.  Requires $select to retrieve. Read-only.
+          internetMessageId:
+            type: string
+            description: The message ID in the format specified by RFC2822.
+            nullable: true
+          isDeliveryReceiptRequested:
+            type: boolean
+            description: Indicates whether a read receipt is requested for the message.
+            nullable: true
+          isDraft:
+            type: boolean
+            description: Indicates whether the message is a draft. A message is a draft if it hasn't been sent yet.
+            nullable: true
+          isRead:
+            type: boolean
+            description: Indicates whether the message has been read.
+            nullable: true
+          isReadReceiptRequested:
+            type: boolean
+            description: Indicates whether a read receipt is requested for the message.
+            nullable: true
+          parentFolderId:
+            type: string
+            description: The unique identifier for the message's parent mailFolder.
+            nullable: true
+          receivedDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The date and time the message was received.  The date and time information uses ISO 8601 format and
+              is always in UTC time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z.
+            format: date-time
+            nullable: true
+          replyTo:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.recipient'
+            description: The email addresses to use when replying.
+          sender:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.recipient'
+            - type: object
+              nullable: true
+            description: The account that is used to generate the message. In most cases, this value is the same as the from
+              property. You can set this property to a different value when sending a message from a shared mailbox, for a
+              shared calendar, or as a delegate. In any case, the value must correspond to the actual mailbox used. Find out
+              more about setting the from and sender properties of a message.
+          sentDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The date and time the message was sent.  The date and time information uses ISO 8601 format and is
+              always in UTC time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z.
+            format: date-time
+            nullable: true
+          subject:
+            type: string
+            description: The subject of the message.
+            nullable: true
+          toRecipients:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.recipient'
+            description: 'The To: recipients for the message.'
+          uniqueBody:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.itemBody'
+            - type: object
+              nullable: true
+            description: The part of the body of the message that is unique to the current message. uniqueBody is not returned
+              by default but can be retrieved for a given message by use of the ?$select=uniqueBody query. It can be in HTML
+              or text format.
+          webLink:
+            type: string
+            description: 'The URL to open the message in Outlook on the web.You can append an ispopout argument to the end
+              of the URL to change how the message is displayed. If ispopout is not present or if it is set to 1, then the
+              message is shown in a popout window. If ispopout is set to 0, the browser shows the message in the Outlook on
+              the web review pane.The message opens in the browser if you are signed in to your mailbox via Outlook on the
+              web. You are prompted to sign in if you are not already signed in with the browser.This URL cannot be accessed
+              from within an iFrame.NOTE: When using this URL to access a message from a mailbox with delegate permissions,
+              both the signed-in user and the target mailbox must be in the same database region. For example, an error is
+              returned when a user with a mailbox in the EUR (Europe) region attempts to access messages from a mailbox in
+              the NAM (North America) region.'
+            nullable: true
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.message'
+    microsoft.graph.messageCollectionResponse:
+      title: Collection of message
+      type: object
+      allOf:
+      - $ref: '#/components/schemas/BaseCollectionPaginationCountResponse'
+      - type: object
+        properties:
+          value:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.message'
+    microsoft.graph.objectIdentity:
+      title: objectIdentity
+      type: object
+      properties:
+        issuer:
+          type: string
+          description: Specifies the issuer of the identity, for example facebook.com. 512 character limit. For local accounts
+            (where signInType isn't federated), this property is the local default domain name for the tenant, for example
+            contoso.com.  For guests from other Microsoft Entra organizations, this is the domain of the federated organization,
+            for example contoso.com. For more information about filtering behavior for this property, see Filtering on the
+            identities property of a user.
+          nullable: true
+        issuerAssignedId:
+          type: string
+          description: 'Specifies the unique identifier assigned to the user by the issuer. 64 character limit. The combination
+            of issuer and issuerAssignedId must be unique within the organization. Represents the sign-in name for the user,
+            when signInType is set to emailAddress or userName (also known as local accounts).When signInType is set to: emailAddress
+            (or a custom string that starts with emailAddress like emailAddress1), issuerAssignedId must be a valid email
+            addressuserName, issuerAssignedId must begin with an alphabetical character or number, and can only contain alphanumeric
+            characters and the following symbols: - or _  For more information about filtering behavior for this property,
+            see Filtering on the identities property of a user.'
+          nullable: true
+        signInType:
+          type: string
+          description: Specifies the user sign-in types in your directory, such as emailAddress, userName, federated, or userPrincipalName.
+            federated represents a unique identifier for a user from an issuer that can be in any format chosen by the issuer.
+            Setting or updating a userPrincipalName identity updates the value of the userPrincipalName property on the user
+            object. The validations performed on the userPrincipalName property on the user object, for example, verified
+            domains and acceptable characters, are performed when setting or updating a userPrincipalName identity. Extra
+            validation is enforced on issuerAssignedId when the sign-in type is set to emailAddress or userName. This property
+            can also be set to any custom string.  For more information about filtering behavior for this property, see Filtering
+            on the identities property of a user.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.onPremisesExtensionAttributes:
+      title: onPremisesExtensionAttributes
+      type: object
+      properties:
+        extensionAttribute1:
+          type: string
+          description: First customizable extension attribute.
+          nullable: true
+        extensionAttribute10:
+          type: string
+          description: Tenth customizable extension attribute.
+          nullable: true
+        extensionAttribute11:
+          type: string
+          description: Eleventh customizable extension attribute.
+          nullable: true
+        extensionAttribute12:
+          type: string
+          description: Twelfth customizable extension attribute.
+          nullable: true
+        extensionAttribute13:
+          type: string
+          description: Thirteenth customizable extension attribute.
+          nullable: true
+        extensionAttribute14:
+          type: string
+          description: Fourteenth customizable extension attribute.
+          nullable: true
+        extensionAttribute15:
+          type: string
+          description: Fifteenth customizable extension attribute.
+          nullable: true
+        extensionAttribute2:
+          type: string
+          description: Second customizable extension attribute.
+          nullable: true
+        extensionAttribute3:
+          type: string
+          description: Third customizable extension attribute.
+          nullable: true
+        extensionAttribute4:
+          type: string
+          description: Fourth customizable extension attribute.
+          nullable: true
+        extensionAttribute5:
+          type: string
+          description: Fifth customizable extension attribute.
+          nullable: true
+        extensionAttribute6:
+          type: string
+          description: Sixth customizable extension attribute.
+          nullable: true
+        extensionAttribute7:
+          type: string
+          description: Seventh customizable extension attribute.
+          nullable: true
+        extensionAttribute8:
+          type: string
+          description: Eighth customizable extension attribute.
+          nullable: true
+        extensionAttribute9:
+          type: string
+          description: Ninth customizable extension attribute.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.onPremisesProvisioningError:
+      title: onPremisesProvisioningError
+      type: object
+      properties:
+        category:
+          type: string
+          description: 'Category of the provisioning error. Note: Currently, there is only one possible value. Possible value:
+            PropertyConflict - indicates a property value is not unique. Other objects contain the same value for the property.'
+          nullable: true
+        occurredDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The date and time at which the error occurred.
+          format: date-time
+          nullable: true
+        propertyCausingError:
+          type: string
+          description: 'Name of the directory property causing the error. Current possible values: UserPrincipalName or ProxyAddress'
+          nullable: true
+        value:
+          type: string
+          description: Value of the property causing the error.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.onlineMeetingInfo:
+      title: onlineMeetingInfo
+      type: object
+      properties:
+        conferenceId:
+          type: string
+          description: The ID of the conference.
+          nullable: true
+        joinUrl:
+          type: string
+          description: The external link that launches the online meeting. This is a URL that clients launch into a browser
+            and will redirect the user to join the meeting.
+          nullable: true
+        phones:
+          type: array
+          items:
+            $ref: '#/components/schemas/microsoft.graph.phone'
+          description: All of the phone numbers associated with this conference.
+        quickDial:
+          type: string
+          description: The preformatted quick dial for this call.
+          nullable: true
+        tollFreeNumbers:
+          type: array
+          items:
+            type: string
+            nullable: true
+          description: The toll free numbers that can be used to join the conference.
+        tollNumber:
+          type: string
+          description: The toll number that can be used to join the conference.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.onlineMeetingProviderType:
+      title: onlineMeetingProviderType
+      enum:
+      - unknown
+      - skypeForBusiness
+      - skypeForConsumer
+      - teamsForBusiness
+      type: string
+    microsoft.graph.outlookGeoCoordinates:
+      title: outlookGeoCoordinates
+      type: object
+      properties:
+        accuracy:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The accuracy of the latitude and longitude. As an example, the accuracy can be measured in meters,
+            such as the latitude and longitude are accurate to within 50 meters.
+        altitude:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The altitude of the location.
+        altitudeAccuracy:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The accuracy of the altitude.
+        latitude:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The latitude of the location.
+        longitude:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The longitude of the location.
+        '@odata.type':
+          type: string
+    microsoft.graph.outlookItem:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.entity'
+      - title: outlookItem
+        type: object
+        properties:
+          categories:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: The categories associated with the item
+          changeKey:
+            type: string
+            description: Identifies the version of the item. Every time the item is changed, changeKey changes as well. This
+              allows Exchange to apply changes to the correct version of the object. Read-only.
+            nullable: true
+          createdDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The Timestamp type represents date and time information using ISO 8601 format and is always in UTC
+              time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z
+            format: date-time
+            nullable: true
+          lastModifiedDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The Timestamp type represents date and time information using ISO 8601 format and is always in UTC
+              time. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z
+            format: date-time
+            nullable: true
+          '@odata.type':
+            type: string
+    microsoft.graph.package:
+      title: package
+      type: object
+      properties:
+        type:
+          type: string
+          description: A string indicating the type of package. While oneNote is the only currently defined value, you should
+            expect other package types to be returned and handle them accordingly.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.passwordProfile:
+      title: passwordProfile
+      type: object
+      properties:
+        forceChangePasswordNextSignIn:
+          type: boolean
+          description: true if the user must change their password on the next sign-in; otherwise false.
+          nullable: true
+        forceChangePasswordNextSignInWithMfa:
+          type: boolean
+          description: If true, at next sign-in, the user must perform a multifactor authentication (MFA) before being forced
+            to change their password. The behavior is identical to forceChangePasswordNextSignIn except that the user is required
+            to first perform a multifactor authentication before password change. After a password change, this property will
+            be automatically reset to false. If not set, default is false.
+          nullable: true
+        password:
+          type: string
+          description: The password for the user. This property is required when a user is created. It can be updated, but
+            the user will be required to change the password on the next sign-in. The password must satisfy minimum requirements
+            as specified by the user's passwordPolicies property. By default, a strong password is required.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.patternedRecurrence:
+      title: patternedRecurrence
+      type: object
+      properties:
+        pattern:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.recurrencePattern'
+          - type: object
+            nullable: true
+          description: 'The frequency of an event.  For access reviews: Do not specify this property for a one-time access
+            review.  Only interval, dayOfMonth, and type (weekly, absoluteMonthly) properties of recurrencePattern are supported.'
+        range:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.recurrenceRange'
+          - type: object
+            nullable: true
+          description: The duration of an event.
+        '@odata.type':
+          type: string
+    microsoft.graph.pendingContentUpdate:
+      title: pendingContentUpdate
+      type: object
+      properties:
+        queuedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: Date and time the pending binary operation was queued in UTC time. Read-only.
+          format: date-time
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.pendingOperations:
+      title: pendingOperations
+      type: object
+      properties:
+        pendingContentUpdate:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.pendingContentUpdate'
+          - type: object
+            nullable: true
+          description: A property that indicates that an operation that might update the binary content of a file is pending
+            completion.
+        '@odata.type':
+          type: string
+    microsoft.graph.phone:
+      title: phone
+      type: object
+      properties:
+        language:
+          type: string
+          nullable: true
+        number:
+          type: string
+          description: The phone number.
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        type:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.phoneType'
+          - type: object
+            nullable: true
+          description: 'The type of phone number. The possible values are: home, business, mobile, other, assistant, homeFax,
+            businessFax, otherFax, pager, radio.'
+        '@odata.type':
+          type: string
+    microsoft.graph.phoneType:
+      title: phoneType
+      enum:
+      - home
+      - business
+      - mobile
+      - other
+      - assistant
+      - homeFax
+      - businessFax
+      - otherFax
+      - pager
+      - radio
+      type: string
+    microsoft.graph.photo:
+      title: photo
+      type: object
+      properties:
+        cameraMake:
+          type: string
+          description: Camera manufacturer. Read-only.
+          nullable: true
+        cameraModel:
+          type: string
+          description: Camera model. Read-only.
+          nullable: true
+        exposureDenominator:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The denominator for the exposure time fraction from the camera. Read-only.
+        exposureNumerator:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The numerator for the exposure time fraction from the camera. Read-only.
+        fNumber:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The F-stop value from the camera. Read-only.
+        focalLength:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: The focal length from the camera. Read-only.
+        iso:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The ISO value from the camera. Read-only.
+          format: int32
+          nullable: true
+        orientation:
+          maximum: 32767
+          minimum: -32768
+          type: number
+          description: The orientation value from the camera. Writable on OneDrive Personal.
+          format: int16
+          nullable: true
+        takenDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: Represents the date and time the photo was taken. Read-only.
+          format: date-time
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.physicalAddress:
+      title: physicalAddress
+      type: object
+      properties:
+        city:
+          type: string
+          description: The city.
+          nullable: true
+        countryOrRegion:
+          type: string
+          description: The country or region. It's a free-format string value, for example, 'United States'.
+          nullable: true
+        postalCode:
+          type: string
+          description: The postal code.
+          nullable: true
+        state:
+          type: string
+          description: The state.
+          nullable: true
+        street:
+          type: string
+          description: The street.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.provisionedPlan:
+      title: provisionedPlan
+      type: object
+      properties:
+        capabilityStatus:
+          type: string
+          description: Condition of the capability assignment. The possible values are Enabled, Warning, Suspended, Deleted,
+            LockedOut. See a detailed description of each value.
+          nullable: true
+        provisioningStatus:
+          type: string
+          description: The possible values are:Success - Service is fully provisioned.Disabled - Service is disabled.Error
+            - The service plan isn't provisioned and is in an error state.PendingInput - The service isn't provisioned and
+            is awaiting service confirmation.PendingActivation - The service is provisioned but requires explicit activation
+            by an administrator (for example, Intune_O365 service plan)PendingProvisioning - Microsoft has added a new service
+            to the product SKU and it isn't activated in the tenant.
+          nullable: true
+        service:
+          type: string
+          description: The name of the service; for example, 'AccessControlS2S'.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.publicationFacet:
+      title: publicationFacet
+      type: object
+      properties:
+        checkedOutBy:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identitySet'
+          - type: object
+            nullable: true
+          description: The user who checked out the file.
+        level:
+          type: string
+          description: The state of publication for this document. Either published or checkout. Read-only.
+          nullable: true
+        versionId:
+          type: string
+          description: The unique identifier for the version that is visible to the current caller. Read-only.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.quota:
+      title: quota
+      type: object
+      properties:
+        deleted:
+          type: number
+          description: Total space consumed by files in the recycle bin, in bytes. Read-only.
+          format: int64
+          nullable: true
+        remaining:
+          type: number
+          description: Total space remaining before reaching the capacity limit, in bytes. Read-only.
+          format: int64
+          nullable: true
+        state:
+          type: string
+          description: Enumeration value that indicates the state of the storage space. Read-only.
+          nullable: true
+        storagePlanInformation:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.storagePlanInformation'
+          - type: object
+            nullable: true
+          description: Information about the drive's storage quota plans. Only in Personal OneDrive.
+        total:
+          type: number
+          description: Total allowed storage space, in bytes. Read-only.
+          format: int64
+          nullable: true
+        used:
+          type: number
+          description: Total space used, in bytes. Read-only.
+          format: int64
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.recipient:
+      title: recipient
+      type: object
+      properties:
+        emailAddress:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.emailAddress'
+          - type: object
+            nullable: true
+          description: The recipient's email address.
+        '@odata.type':
+          type: string
+    microsoft.graph.recurrencePattern:
+      title: recurrencePattern
+      type: object
+      properties:
+        dayOfMonth:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The day of the month on which the event occurs. Required if type is absoluteMonthly or absoluteYearly.
+          format: int32
+        daysOfWeek:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.dayOfWeek'
+            - type: object
+              nullable: true
+          description: 'A collection of the days of the week on which the event occurs. The possible values are: sunday, monday,
+            tuesday, wednesday, thursday, friday, saturday. If type is relativeMonthly or relativeYearly, and daysOfWeek specifies
+            more than one day, the event falls on the first day that satisfies the pattern.  Required if type is weekly, relativeMonthly,
+            or relativeYearly.'
+        firstDayOfWeek:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.dayOfWeek'
+          - type: object
+            nullable: true
+          description: 'The first day of the week. The possible values are: sunday, monday, tuesday, wednesday, thursday,
+            friday, saturday. Default is sunday. Required if type is weekly.'
+        index:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.weekIndex'
+          - type: object
+            nullable: true
+          description: 'Specifies on which instance of the allowed days specified in daysOfWeek the event occurs, counted
+            from the first instance in the month. The possible values are: first, second, third, fourth, last. Default is
+            first. Optional and used if type is relativeMonthly or relativeYearly.'
+        interval:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The number of units between occurrences, where units can be in days, weeks, months, or years, depending
+            on the type. Required.
+          format: int32
+        month:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The month in which the event occurs.  This is a number from 1 to 12.
+          format: int32
+        type:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.recurrencePatternType'
+          - type: object
+            nullable: true
+          description: 'The recurrence pattern type: daily, weekly, absoluteMonthly, relativeMonthly, absoluteYearly, relativeYearly.
+            Required. For more information, see values of type property.'
+        '@odata.type':
+          type: string
+    microsoft.graph.recurrencePatternType:
+      title: recurrencePatternType
+      enum:
+      - daily
+      - weekly
+      - absoluteMonthly
+      - relativeMonthly
+      - absoluteYearly
+      - relativeYearly
+      type: string
+    microsoft.graph.recurrenceRange:
+      title: recurrenceRange
+      type: object
+      properties:
+        endDate:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$
+          type: string
+          description: The date to stop applying the recurrence pattern. Depending on the recurrence pattern of the event,
+            the last occurrence of the meeting may not be this date. Required if type is endDate.
+          format: date
+          nullable: true
+        numberOfOccurrences:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: The number of times to repeat the event. Required and must be positive if type is numbered.
+          format: int32
+        recurrenceTimeZone:
+          type: string
+          description: Time zone for the startDate and endDate properties. Optional. If not specified, the time zone of the
+            event is used.
+          nullable: true
+        startDate:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$
+          type: string
+          description: The date to start applying the recurrence pattern. The first occurrence of the meeting may be this
+            date or later, depending on the recurrence pattern of the event. Must be the same value as the start property
+            of the recurring event. Required.
+          format: date
+          nullable: true
+        type:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.recurrenceRangeType'
+          - type: object
+            nullable: true
+          description: 'The recurrence range. The possible values are: endDate, noEnd, numbered. Required.'
+        '@odata.type':
+          type: string
+    microsoft.graph.recurrenceRangeType:
+      title: recurrenceRangeType
+      enum:
+      - endDate
+      - noEnd
+      - numbered
+      type: string
+    microsoft.graph.remoteItem:
+      title: remoteItem
+      type: object
+      properties:
+        createdBy:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identitySet'
+          - type: object
+            nullable: true
+          description: Identity of the user, device, and application which created the item. Read-only.
+        createdDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: Date and time of item creation. Read-only.
+          format: date-time
+          nullable: true
+        file:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.file'
+          - type: object
+            nullable: true
+          description: Indicates that the remote item is a file. Read-only.
+        fileSystemInfo:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.fileSystemInfo'
+          - type: object
+            nullable: true
+          description: Information about the remote item from the local file system. Read-only.
+        folder:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.folder'
+          - type: object
+            nullable: true
+          description: Indicates that the remote item is a folder. Read-only.
+        id:
+          type: string
+          description: Unique identifier for the remote item in its drive. Read-only.
+          nullable: true
+        image:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.image'
+          - type: object
+            nullable: true
+          description: Image metadata, if the item is an image. Read-only.
+        lastModifiedBy:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identitySet'
+          - type: object
+            nullable: true
+          description: Identity of the user, device, and application which last modified the item. Read-only.
+        lastModifiedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: Date and time the item was last modified. Read-only.
+          format: date-time
+          nullable: true
+        name:
+          type: string
+          description: Optional. Filename of the remote item. Read-only.
+          nullable: true
+        package:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.package'
+          - type: object
+            nullable: true
+          description: If present, indicates that this item is a package instead of a folder or file. Packages are treated
+            like files in some contexts and folders in others. Read-only.
+        parentReference:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.itemReference'
+          - type: object
+            nullable: true
+          description: Properties of the parent of the remote item. Read-only.
+        shared:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.shared'
+          - type: object
+            nullable: true
+          description: Indicates that the item has been shared with others and provides information about the shared state
+            of the item. Read-only.
+        sharepointIds:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.sharepointIds'
+          - type: object
+            nullable: true
+          description: Provides interop between items in OneDrive for Business and SharePoint with the full set of item identifiers.
+            Read-only.
+        size:
+          type: number
+          description: Size of the remote item. Read-only.
+          format: int64
+          nullable: true
+        specialFolder:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.specialFolder'
+          - type: object
+            nullable: true
+          description: If the current item is also available as a special folder, this facet is returned. Read-only.
+        video:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.video'
+          - type: object
+            nullable: true
+          description: Video metadata, if the item is a video. Read-only.
+        webDavUrl:
+          type: string
+          description: DAV compatible URL for the item.
+          nullable: true
+        webUrl:
+          type: string
+          description: URL that displays the resource in the browser. Read-only.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.responseStatus:
+      title: responseStatus
+      type: object
+      properties:
+        response:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.responseType'
+          - type: object
+            nullable: true
+          description: 'The response type. The possible values are: none, organizer, tentativelyAccepted, accepted, declined,
+            notResponded.To differentiate between none and notResponded:  none – from organizer''s perspective. This value
+            is used when the status of an attendee/participant is reported to the organizer of a meeting.  notResponded –
+            from attendee''s perspective. Indicates the attendee has not responded to the meeting request.  Clients can treat
+            notResponded == none.  As an example, if attendee Alex hasn''t responded to a meeting request, getting Alex''
+            response status for that event in Alex'' calendar returns notResponded. Getting Alex'' response from the calendar
+            of any other attendee or the organizer''s returns none. Getting the organizer''s response for the event in anybody''s
+            calendar also returns none.'
+        time:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The date and time when the response was returned. It uses ISO 8601 format and is always in UTC time.
+            For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z
+          format: date-time
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.responseType:
+      title: responseType
+      enum:
+      - none
+      - organizer
+      - tentativelyAccepted
+      - accepted
+      - declined
+      - notResponded
+      type: string
+    microsoft.graph.root:
+      title: root
+      type: object
+      properties:
+        '@odata.type':
+          type: string
+    microsoft.graph.searchResult:
+      title: searchResult
+      type: object
+      properties:
+        onClickTelemetryUrl:
+          type: string
+          description: A callback URL that can be used to record telemetry information. The application should issue a GET
+            on this URL if the user interacts with this item to improve the quality of results.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.sensitivity:
+      title: sensitivity
+      enum:
+      - normal
+      - personal
+      - private
+      - confidential
+      type: string
+    microsoft.graph.serviceProvisioningError:
+      title: serviceProvisioningError
+      type: object
+      properties:
+        createdDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The date and time at which the error occurred.
+          format: date-time
+          nullable: true
+        isResolved:
+          type: boolean
+          description: Indicates whether the error has been attended to.
+          nullable: true
+        serviceInstance:
+          type: string
+          description: Qualified service instance (for example, 'SharePoint/Dublin') that published the service error information.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.shared:
+      title: shared
+      type: object
+      properties:
+        owner:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identitySet'
+          - type: object
+            nullable: true
+          description: The identity of the owner of the shared item. Read-only.
+        scope:
+          type: string
+          description: 'Indicates the scope of how the item is shared. The possible values are: anonymous, organization, or
+            users. Read-only.'
+          nullable: true
+        sharedBy:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.identitySet'
+          - type: object
+            nullable: true
+          description: The identity of the user who shared the item. Read-only.
+        sharedDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The UTC date and time when the item was shared. Read-only.
+          format: date-time
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.sharepointIds:
+      title: sharepointIds
+      type: object
+      properties:
+        listId:
+          type: string
+          description: The unique identifier (guid) for the item's list in SharePoint.
+          nullable: true
+        listItemId:
+          type: string
+          description: An integer identifier for the item within the containing list.
+          nullable: true
+        listItemUniqueId:
+          type: string
+          description: The unique identifier (guid) for the item within OneDrive for Business or a SharePoint site.
+          nullable: true
+        siteId:
+          type: string
+          description: The unique identifier (guid) for the item's site collection (SPSite).
+          nullable: true
+        siteUrl:
+          type: string
+          description: The SharePoint URL for the site that contains the item.
+          nullable: true
+        tenantId:
+          type: string
+          description: The unique identifier (guid) for the tenancy.
+          nullable: true
+        webId:
+          type: string
+          description: The unique identifier (guid) for the item's site (SPWeb).
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.signInActivity:
+      title: signInActivity
+      type: object
+      properties:
+        lastNonInteractiveSignInDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The last non-interactive sign-in date for a specific user. You can use this field to calculate the
+            last time a client attempted (either successfully or unsuccessfully) to sign in to the directory on behalf of
+            a user. Because some users may use clients to access tenant resources rather than signing into your tenant directly,
+            you can use the non-interactive sign-in date to along with lastSignInDateTime to identify inactive users. The
+            timestamp type represents date and time information using ISO 8601 format and is always in UTC. For example, midnight
+            UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z. Microsoft Entra ID maintains non-interactive sign-ins going back to
+            May 2020. For more information about using the value of this property, see Manage inactive user accounts in Microsoft
+            Entra ID.
+          format: date-time
+          nullable: true
+        lastNonInteractiveSignInRequestId:
+          type: string
+          description: Request identifier of the last non-interactive sign-in performed by this user.
+          nullable: true
+        lastSignInDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: 'The last interactive sign-in date and time for a specific user. This property records the last time
+            a user attempted an interactive sign-in to the directory—whether the attempt was successful or not. Note: Since
+            unsuccessful attempts are also logged, this value might not accurately reflect actual system usage. For tracking
+            actual account access, please use the lastSuccessfulSignInDateTime property. The timestamp type represents date
+            and time information using ISO 8601 format and is always in UTC. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z.'
+          format: date-time
+          nullable: true
+        lastSignInRequestId:
+          type: string
+          description: Request identifier of the last interactive sign-in performed by this user.
+          nullable: true
+        lastSuccessfulSignInDateTime:
+          pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+          type: string
+          description: The date and time of the user's most recent successful interactive or non-interactive sign-in. Use
+            this property if you need to determine when the account was truly accessed. This field can be used to build reports,
+            such as inactive users. The timestamp type represents date and time information using ISO 8601 format and is always
+            in UTC. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z. Microsoft Entra ID maintains interactive
+            sign-ins going back to April 2020. For more information about using the value of this property, see Manage inactive
+            user accounts in Microsoft Entra ID.
+          format: date-time
+          nullable: true
+        lastSuccessfulSignInRequestId:
+          type: string
+          description: The request ID of the last successful sign-in.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.specialFolder:
+      title: specialFolder
+      type: object
+      properties:
+        name:
+          type: string
+          description: The unique identifier for this item in the /drive/special collection
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.storagePlanInformation:
+      title: storagePlanInformation
+      type: object
+      properties:
+        upgradeAvailable:
+          type: boolean
+          description: Indicates whether there are higher storage quota plans available. Read-only.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.systemFacet:
+      title: systemFacet
+      type: object
+      properties:
+        '@odata.type':
+          type: string
+    microsoft.graph.timeSlot:
+      title: timeSlot
+      type: object
+      properties:
+        end:
+          $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+        start:
+          $ref: '#/components/schemas/microsoft.graph.dateTimeTimeZone'
+        '@odata.type':
+          type: string
+    microsoft.graph.timeZoneBase:
+      title: timeZoneBase
+      type: object
+      properties:
+        name:
+          type: string
+          description: The name of a time zone. It can be a standard time zone name such as 'Hawaii-Aleutian Standard Time',
+            or 'Customized Time Zone' for a custom time zone.
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.user:
+      allOf:
+      - $ref: '#/components/schemas/microsoft.graph.directoryObject'
+      - title: user
+        type: object
+        properties:
+          aboutMe:
+            type: string
+            description: A freeform text entry field for the user to describe themselves. Requires $select to retrieve.
+            nullable: true
+          accountEnabled:
+            type: boolean
+            description: true if the account is enabled; otherwise, false. This property is required when a user is created.
+              Requires $select to retrieve. Supports $filter (eq, ne, not, and in). This property is subject to sensitive
+              action restrictions; only specific privileged administrator roles can update it.
+            nullable: true
+          ageGroup:
+            type: string
+            description: 'Sets the age group of the user. Allowed values: null, Minor, NotAdult, and Adult. For more information,
+              see legal age group property definitions. Requires $select to retrieve. Supports $filter (eq, ne, not, and in).'
+            nullable: true
+          assignedLicenses:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.assignedLicense'
+            description: The licenses that are assigned to the user, including inherited (group-based) licenses. This property
+              doesn't differentiate between directly assigned and inherited licenses. Use the licenseAssignmentStates property
+              to identify the directly assigned and inherited licenses. Not nullable. Requires $select to retrieve. Supports
+              $filter (eq, not, /$count eq 0, /$count ne 0).
+          assignedPlans:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.assignedPlan'
+            description: The plans that are assigned to the user. Read-only. Not nullable. Requires $select to retrieve. Supports
+              $filter (eq and not).
+          authorizationInfo:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.authorizationInfo'
+            - type: object
+              nullable: true
+          birthday:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The birthday of the user. The Timestamp type represents date and time information using ISO 8601
+              format and is always in UTC. For example, midnight UTC on Jan 1, 2014, is 2014-01-01T00:00:00Z. Requires $select
+              to retrieve.
+            format: date-time
+          businessPhones:
+            type: array
+            items:
+              type: string
+            description: 'The telephone numbers for the user. NOTE: Although it''s a string collection, only one number can
+              be set for this property. Read-only for users synced from the on-premises directory. Returned by default. Supports
+              $filter (eq, not, ge, le, startsWith). This property is subject to sensitive action restrictions; only specific
+              privileged administrator roles can update it.'
+          city:
+            type: string
+            description: The city where the user is located. Maximum length is 128 characters. Requires $select to retrieve.
+              Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          companyName:
+            type: string
+            description: The name of the company that the user is associated with. This property can be useful for describing
+              the company that a guest comes from. The maximum length is 64 characters.Requires $select to retrieve. Supports
+              $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          consentProvidedForMinor:
+            type: string
+            description: 'Sets whether consent was obtained for minors. Allowed values: null, Granted, Denied, and NotRequired.
+              For more information, see legal age group property definitions. Requires $select to retrieve. Supports $filter
+              (eq, ne, not, and in).'
+            nullable: true
+          country:
+            type: string
+            description: The country or region where the user is located; for example, US or UK. Maximum length is 128 characters.
+              Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          createdDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The date and time the user was created, in ISO 8601 format and UTC. The value can't be modified and
+              is automatically populated when the entity is created. Nullable. For on-premises users, the value represents
+              when they were first created in Microsoft Entra ID. Property is null for some users created before June 2018
+              and on-premises users that were synced to Microsoft Entra ID before June 2018. Read-only. Requires $select to
+              retrieve. Supports $filter (eq, ne, not , ge, le, in).
+            format: date-time
+            nullable: true
+          creationType:
+            type: string
+            description: 'Indicates whether the user account was created through one of the following methods:  As a regular
+              school or work account (null). As an external account (Invitation). As a local account for an Azure Active Directory
+              B2C tenant (LocalAccount). Through self-service sign-up by an internal user using email verification (EmailVerified).
+              Through self-service sign-up by a guest signing up through a link that is part of a user flow (SelfServiceSignUp).
+              Read-only.Requires $select to retrieve. Supports $filter (eq, ne, not, in).'
+            nullable: true
+          customSecurityAttributes:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.customSecurityAttributeValue'
+            - type: object
+              nullable: true
+            description: An open complex type that holds the value of a custom security attribute that is assigned to a directory
+              object. Nullable. Requires $select to retrieve. Supports $filter (eq, ne, not, startsWith). The filter value
+              is case-sensitive. To read this property, the calling app must be assigned the CustomSecAttributeAssignment.Read.All
+              permission. To write this property, the calling app must be assigned the CustomSecAttributeAssignment.ReadWrite.All
+              permissions. To read or write this property in delegated scenarios, the admin must be assigned the Attribute
+              Assignment Administrator role.
+          department:
+            type: string
+            description: The name of the department in which the user works. Maximum length is 64 characters. Requires $select
+              to retrieve. Supports $filter (eq, ne, not , ge, le, in, and eq on null values).
+            nullable: true
+          deviceEnrollmentLimit:
+            maximum: 2147483647
+            minimum: -2147483648
+            type: number
+            description: The limit on the maximum number of devices that the user is permitted to enroll. Allowed values are
+              5 or 1000.
+            format: int32
+          displayName:
+            type: string
+            description: The name displayed in the address book for the user. This value is usually the combination of the
+              user's first name, middle initial, and family name. This property is required when a user is created and it
+              can't be cleared during updates. Maximum length is 256 characters. Returned by default. Supports $filter (eq,
+              ne, not , ge, le, in, startsWith, and eq on null values), $orderby, and $search.
+            nullable: true
+          employeeHireDate:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The date and time when the user was hired or will start work in a future hire. Requires $select to
+              retrieve. Supports $filter (eq, ne, not , ge, le, in).
+            format: date-time
+            nullable: true
+          employeeId:
+            type: string
+            description: The employee identifier assigned to the user by the organization. The maximum length is 16 characters.
+              Requires $select to retrieve. Supports $filter (eq, ne, not , ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          employeeLeaveDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: 'The date and time when the user left or will leave the organization. To read this property, the
+              calling app must be assigned the User-LifeCycleInfo.Read.All permission. To write this property, the calling
+              app must be assigned the User.Read.All and User-LifeCycleInfo.ReadWrite.All permissions. To read this property
+              in delegated scenarios, the admin needs at least one of the following Microsoft Entra roles: Lifecycle Workflows
+              Administrator (least privilege), Global Reader. To write this property in delegated scenarios, the admin needs
+              the Global Administrator role. Supports $filter (eq, ne, not , ge, le, in). For more information, see Configure
+              the employeeLeaveDateTime property for a user.'
+            format: date-time
+            nullable: true
+          employeeOrgData:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.employeeOrgData'
+            - type: object
+              nullable: true
+            description: Represents organization data (for example, division and costCenter) associated with a user. Requires
+              $select to retrieve. Supports $filter (eq, ne, not , ge, le, in).
+          employeeType:
+            type: string
+            description: Captures enterprise worker type. For example, Employee, Contractor, Consultant, or Vendor. Requires
+              $select to retrieve. Supports $filter (eq, ne, not , ge, le, in, startsWith).
+            nullable: true
+          externalUserState:
+            type: string
+            description: For a guest invited to the tenant using the invitation API, this property represents the invited
+              user's invitation status. For invited users, the state can be PendingAcceptance or Accepted, or null for all
+              other users. Requires $select to retrieve. Supports $filter (eq, ne, not , in).
+            nullable: true
+          externalUserStateChangeDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: Shows the timestamp for the latest change to the externalUserState property. Requires $select to
+              retrieve. Supports $filter (eq, ne, not , in).
+            format: date-time
+            nullable: true
+          faxNumber:
+            type: string
+            description: The fax number of the user. Requires $select to retrieve. Supports $filter (eq, ne, not , ge, le,
+              in, startsWith, and eq on null values).
+            nullable: true
+          givenName:
+            type: string
+            description: The given name (first name) of the user. Maximum length is 64 characters. Returned by default. Supports
+              $filter (eq, ne, not , ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          hireDate:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: 'The hire date of the user. The Timestamp type represents date and time information using ISO 8601
+              format and is always in UTC. For example, midnight UTC on Jan 1, 2014, is 2014-01-01T00:00:00Z. Requires $select
+              to retrieve.  Note: This property is specific to SharePoint in Microsoft 365. We recommend using the native
+              employeeHireDate property to set and update hire date values using Microsoft Graph APIs.'
+            format: date-time
+          identities:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.objectIdentity'
+            description: Represents the identities that can be used to sign in to this user account. Microsoft (also known
+              as a local account), organizations, or social identity providers such as Facebook, Google, and Microsoft can
+              provide identity and tie it to a user account. It might contain multiple items with the same signInType value.
+              Requires $select to retrieve.  Supports $filter (eq) with limitations.
+          identityParentId:
+            type: string
+            nullable: true
+          imAddresses:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: The instant message voice-over IP (VOIP) session initiation protocol (SIP) addresses for the user.
+              Read-only. Requires $select to retrieve. Supports $filter (eq, not, ge, le, startsWith).
+          interests:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: A list for the user to describe their interests. Requires $select to retrieve.
+          isManagementRestricted:
+            type: boolean
+            description: true if the user is a member of a restricted management administrative unit. If not set, the default
+              value is null and the default behavior is false. Read-only.  To manage a user who is a member of a restricted
+              management administrative unit, the administrator or calling app must be assigned a Microsoft Entra role at
+              the scope of the restricted management administrative unit. Requires $select to retrieve.
+            nullable: true
+          isResourceAccount:
+            type: boolean
+            description: Don't use – reserved for future use.
+            nullable: true
+          jobTitle:
+            type: string
+            description: The user's job title. Maximum length is 128 characters. Returned by default. Supports $filter (eq,
+              ne, not , ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          lastPasswordChangeDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: The time when this Microsoft Entra user last changed their password or when their password was created,
+              whichever date the latest action was performed. The date and time information uses ISO 8601 format and is always
+              in UTC. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z. Requires $select to retrieve.
+            format: date-time
+            nullable: true
+          legalAgeGroupClassification:
+            type: string
+            description: 'Used by enterprise applications to determine the legal age group of the user. This property is read-only
+              and calculated based on ageGroup and consentProvidedForMinor properties. Allowed values: null, Undefined,  MinorWithOutParentalConsent,
+              MinorWithParentalConsent, MinorNoParentalConsentRequired, NotAdult, and Adult. For more information, see legal
+              age group property definitions. Requires $select to retrieve.'
+            nullable: true
+          licenseAssignmentStates:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.licenseAssignmentState'
+            description: State of license assignments for this user. Also indicates licenses that are directly assigned or
+              the user inherited through group memberships. Read-only. Requires $select to retrieve.
+          mail:
+            type: string
+            description: 'The SMTP address for the user, for example, jeff@contoso.com. Changes to this property update the
+              user''s proxyAddresses collection to include the value as an SMTP address. This property can''t contain accent
+              characters.  NOTE: We don''t recommend updating this property for Azure AD B2C user profiles. Use the otherMails
+              property instead. Returned by default. Supports $filter (eq, ne, not, ge, le, in, startsWith, endsWith, and
+              eq on null values).'
+            nullable: true
+          mailboxSettings:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.mailboxSettings'
+            - type: object
+              nullable: true
+            description: Settings for the primary mailbox of the signed-in user. You can get or update settings for sending
+              automatic replies to incoming messages, locale, and time zone. Requires $select to retrieve.
+          mailNickname:
+            type: string
+            description: The mail alias for the user. This property must be specified when a user is created. Maximum length
+              is 64 characters. Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq
+              on null values).
+            nullable: true
+          mobilePhone:
+            type: string
+            description: The primary cellular telephone number for the user. Read-only for users synced from the on-premises
+              directory. Maximum length is 64 characters. Returned by default. Supports $filter (eq, ne, not, ge, le, in,
+              startsWith, and eq on null values) and $search. This property is subject to sensitive action restrictions; only
+              specific privileged administrator roles can update it.
+            nullable: true
+          mySite:
+            type: string
+            description: The URL for the user's site. Requires $select to retrieve.
+            nullable: true
+          officeLocation:
+            type: string
+            description: The office location in the user's place of business. Returned by default. Supports $filter (eq, ne,
+              not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          onPremisesDistinguishedName:
+            type: string
+            description: Contains the on-premises Active Directory distinguished name or DN. The property is only populated
+              for customers who are synchronizing their on-premises directory to Microsoft Entra ID via Microsoft Entra Connect.
+              Read-only. Requires $select to retrieve.
+            nullable: true
+          onPremisesDomainName:
+            type: string
+            description: Contains the on-premises domainFQDN, also called dnsDomainName synchronized from the on-premises
+              directory. The property is only populated for customers who are synchronizing their on-premises directory to
+              Microsoft Entra ID via Microsoft Entra Connect. Read-only. Requires $select to retrieve.
+            nullable: true
+          onPremisesExtensionAttributes:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.onPremisesExtensionAttributes'
+            - type: object
+              nullable: true
+            description: Contains extensionAttributes1-15 for the user. These extension attributes are also known as Exchange
+              custom attributes 1-15. Each attribute can store up to 1024 characters. For an onPremisesSyncEnabled user, the
+              source of authority for this set of properties is the on-premises and is read-only. For a cloud-only user (where
+              onPremisesSyncEnabled is false), these properties can be set during the creation or update of a user object.  For
+              a cloud-only user previously synced from on-premises Active Directory, these properties are read-only in Microsoft
+              Graph but can be fully managed through the Exchange Admin Center or the Exchange Online V2 module in PowerShell.
+              Requires $select to retrieve. Supports $filter (eq, ne, not, in).
+          onPremisesImmutableId:
+            type: string
+            description: 'This property is used to associate an on-premises Active Directory user account to their Microsoft
+              Entra user object. This property must be specified when creating a new user account in the Graph if you''re
+              using a federated domain for the user''s userPrincipalName (UPN) property. NOTE: The $ and _ characters can''t
+              be used when specifying this property. Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le,
+              in). This property is subject to sensitive action restrictions; only specific privileged administrator roles
+              can update it.'
+            nullable: true
+          onPremisesLastSyncDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: 'Indicates the last time at which the object was synced with the on-premises directory; for example:
+              2013-02-16T03:04:54Z. The Timestamp type represents date and time information using ISO 8601 format and is always
+              in UTC. For example, midnight UTC on Jan 1, 2014 is 2014-01-01T00:00:00Z. Read-only. Requires $select to retrieve.
+              Supports $filter (eq, ne, not, ge, le, in).'
+            format: date-time
+            nullable: true
+          onPremisesProvisioningErrors:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.onPremisesProvisioningError'
+            description: Errors when using Microsoft synchronization product during provisioning. Requires $select to retrieve.
+              Supports $filter (eq, not, ge, le).
+          onPremisesSamAccountName:
+            type: string
+            description: Contains the on-premises samAccountName synchronized from the on-premises directory. The property
+              is only populated for customers who are synchronizing their on-premises directory to Microsoft Entra ID via
+              Microsoft Entra Connect. Read-only. Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le, in,
+              startsWith).
+            nullable: true
+          onPremisesSecurityIdentifier:
+            type: string
+            description: Contains the on-premises security identifier (SID) for the user that was synchronized from on-premises
+              to the cloud. Read-only. Requires $select to retrieve. Supports $filter (eq including on null values).
+            nullable: true
+          onPremisesSyncEnabled:
+            type: boolean
+            description: true if this user object is currently being synced from an on-premises Active Directory (AD); otherwise
+              the user isn't being synced and can be managed in Microsoft Entra ID. Read-only. Requires $select to retrieve.
+              Supports $filter (eq, ne, not, in, and eq on null values).
+            nullable: true
+          onPremisesUserPrincipalName:
+            type: string
+            description: Contains the on-premises userPrincipalName synchronized from the on-premises directory. The property
+              is only populated for customers who are synchronizing their on-premises directory to Microsoft Entra ID via
+              Microsoft Entra Connect. Read-only. Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le, in,
+              startsWith).
+            nullable: true
+          otherMails:
+            type: array
+            items:
+              type: string
+            description: 'A list of other email addresses for the user; for example: [''bob@contoso.com'', ''Robert@fabrikam.com''].
+              Can store up to 250 values, each with a limit of 250 characters. NOTE: This property can''t contain accent characters.
+              Requires $select to retrieve. Supports $filter (eq, not, ge, le, in, startsWith, endsWith, /$count eq 0, /$count
+              ne 0). This property is subject to sensitive action restrictions; only specific privileged administrator roles
+              can update it.'
+          passwordPolicies:
+            type: string
+            description: 'Specifies password policies for the user. This value is an enumeration with one possible value being
+              DisableStrongPassword, which allows weaker passwords than the default policy to be specified. DisablePasswordExpiration
+              can also be specified. The two might be specified together; for example: DisablePasswordExpiration, DisableStrongPassword.
+              Requires $select to retrieve. For more information on the default password policies, see Microsoft Entra password
+              policies. Supports $filter (ne, not, and eq on null values).'
+            nullable: true
+          passwordProfile:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.passwordProfile'
+            - type: object
+              nullable: true
+            description: 'Specifies the password profile for the user. The profile contains the user''s password. This property
+              is required when a user is created. The password in the profile must satisfy minimum requirements as specified
+              by the passwordPolicies property. By default, a strong password is required. Requires $select to retrieve. Supports
+              $filter (eq, ne, not, in, and eq on null values). To update this property:  User-PasswordProfile.ReadWrite.All
+              is the least privileged permission to update this property.  In delegated scenarios, the User Administrator
+              Microsoft Entra role is the least privileged admin role supported to update this property for nonadmin users.
+              Privileged Authentication Administrator is the least privileged role that''s allowed to update this property
+              for all administrators in the tenant. In general, the signed-in user must have a higher privileged administrator
+              role as indicated in Who can reset passwords.  In app-only scenarios, the calling app must be assigned a supported
+              permission and at least the User Administrator Microsoft Entra role. This property is also subject to sensitive
+              action restrictions.'
+          pastProjects:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: A list for the user to enumerate their past projects. Requires $select to retrieve.
+          postalCode:
+            type: string
+            description: The postal code for the user's postal address. The postal code is specific to the user's country
+              or region. In the United States of America, this attribute contains the ZIP code. Maximum length is 40 characters.
+              Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          preferredDataLocation:
+            type: string
+            description: The preferred data location for the user. For more information, see OneDrive Online Multi-Geo.
+            nullable: true
+          preferredLanguage:
+            type: string
+            description: 'The preferred language for the user. The preferred language format is based on RFC 4646. The name
+              is a combination of an ISO 639 two-letter lowercase culture code associated with the language, and an ISO 3166
+              two-letter uppercase subculture code associated with the country or region. Example: ''en-US'', or ''es-ES''.
+              Returned by default. Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values)'
+            nullable: true
+          preferredName:
+            type: string
+            description: The preferred name for the user. Not Supported. This attribute returns an empty string.Requires $select
+              to retrieve.
+            nullable: true
+          print:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.userPrint'
+            - type: object
+              nullable: true
+          provisionedPlans:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.provisionedPlan'
+            description: The plans that are provisioned for the user. Read-only. Not nullable. Requires $select to retrieve.
+              Supports $filter (eq, not, ge, le).
+          proxyAddresses:
+            type: array
+            items:
+              type: string
+            description: 'For example: [''SMTP: bob@contoso.com'', ''smtp: bob@sales.contoso.com'']. Changes to the mail property
+              update this collection to include the value as an SMTP address. For more information, see mail and proxyAddresses
+              properties. The proxy address prefixed with SMTP (capitalized) is the primary proxy address, while those addresses
+              prefixed with smtp are the secondary proxy addresses. For Azure AD B2C accounts, this property has a limit of
+              10 unique addresses. Read-only in Microsoft Graph; you can update this property only through the Microsoft 365
+              admin center. Not nullable. Requires $select to retrieve. Supports $filter (eq, not, ge, le, startsWith, endsWith,
+              /$count eq 0, /$count ne 0).'
+          responsibilities:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: A list for the user to enumerate their responsibilities. Requires $select to retrieve.
+          schools:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: A list for the user to enumerate the schools they attended. Requires $select to retrieve.
+          securityIdentifier:
+            type: string
+            description: Security identifier (SID) of the user, used in Windows scenarios. Read-only. Returned by default.
+              Supports $select and $filter (eq, not, ge, le, startsWith).
+            nullable: true
+          serviceProvisioningErrors:
+            type: array
+            items:
+              $ref: '#/components/schemas/microsoft.graph.serviceProvisioningError'
+            description: Errors published by a federated service describing a nontransient, service-specific error regarding
+              the properties or link from a user object.  Supports $filter (eq, not, for isResolved and serviceInstance).
+          showInAddressList:
+            type: boolean
+            description: Do not use in Microsoft Graph. Manage this property through the Microsoft 365 admin center instead.
+              Represents whether the user should be included in the Outlook global address list. See Known issue.
+            nullable: true
+          signInActivity:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.signInActivity'
+            - type: object
+              nullable: true
+            description: 'Get the last signed-in date and request ID of the sign-in for a given user. Read-only.Requires $select
+              to retrieve. Supports $filter (eq, ne, not, ge, le) but not with any other filterable properties. Note: Details
+              for this property require a Microsoft Entra ID P1 or P2 license and the AuditLog.Read.All permission.This property
+              isn''t returned for a user who never signed in or last signed in before April 2020.'
+          signInSessionsValidFromDateTime:
+            pattern: ^[0-9]{4,}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?(Z|[+-][0-9][0-9]:[0-9][0-9])$
+            type: string
+            description: Any refresh tokens or session tokens (session cookies) issued before this time are invalid. Applications
+              get an error when using an invalid refresh or session token to acquire a delegated access token (to access APIs
+              such as Microsoft Graph). If this happens, the application needs to acquire a new refresh token by requesting
+              the authorized endpoint. Read-only. Use revokeSignInSessions to reset. Requires $select to retrieve.
+            format: date-time
+            nullable: true
+          skills:
+            type: array
+            items:
+              type: string
+              nullable: true
+            description: A list for the user to enumerate their skills. Requires $select to retrieve.
+          state:
+            type: string
+            description: The state or province in the user's address. Maximum length is 128 characters. Requires $select to
+              retrieve. Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          streetAddress:
+            type: string
+            description: The street address of the user's place of business. Maximum length is 1,024 characters. Requires
+              $select to retrieve. Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          surname:
+            type: string
+            description: The user's surname (family name or last name). Maximum length is 64 characters. Returned by default.
+              Supports $filter (eq, ne, not, ge, le, in, startsWith, and eq on null values).
+            nullable: true
+          usageLocation:
+            type: string
+            description: 'A two-letter country code (ISO standard 3166). Required for users that are assigned licenses due
+              to legal requirements to check for availability of services in countries/regions. Examples include: US, JP,
+              and GB. Not nullable. Requires $select to retrieve. Supports $filter (eq, ne, not, ge, le, in, startsWith, and
+              eq on null values).'
+            nullable: true
+          userPrincipalName:
+            type: string
+            description: 'The user principal name (UPN) of the user. The UPN is an Internet-style sign-in name for the user
+              based on the Internet standard RFC 822. By convention, this value should map to the user''s email name. The
+              general format is alias@domain, where the domain must be present in the tenant''s collection of verified domains.
+              This property is required when a user is created. The verified domains for the tenant can be accessed from the
+              verifiedDomains property of organization.NOTE: This property can''t contain accent characters. Only the following
+              characters are allowed A - Z, a - z, 0 - 9, '' . - _ ! # ^ ~. For the complete list of allowed characters, see
+              username policies. Returned by default. Supports $filter (eq, ne, not, ge, le, in, startsWith, endsWith) and
+              $orderby. This property is subject to sensitive action restrictions; only specific privileged administrator
+              roles can update it.'
+            nullable: true
+          userType:
+            type: string
+            description: 'A string value that can be used to classify user types in your directory. The possible values are
+              Member and Guest. Requires $select to retrieve. Supports $filter (eq, ne, not, in, and eq on null values). NOTE:
+              For more information about the permissions for members and guests, see What are the default user permissions
+              in Microsoft Entra ID?'
+            nullable: true
+          '@odata.type':
+            type: string
+            default: '#microsoft.graph.user'
+    microsoft.graph.userPrint:
+      title: userPrint
+      type: object
+      properties:
+        '@odata.type':
+          type: string
+    microsoft.graph.userPurpose:
+      title: userPurpose
+      enum:
+      - user
+      - linked
+      - shared
+      - room
+      - equipment
+      - others
+      - unknownFutureValue
+      type: string
+    microsoft.graph.video:
+      title: video
+      type: object
+      properties:
+        audioBitsPerSample:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Number of audio bits per sample.
+          format: int32
+          nullable: true
+        audioChannels:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Number of audio channels.
+          format: int32
+          nullable: true
+        audioFormat:
+          type: string
+          description: Name of the audio format (AAC, MP3, etc.).
+          nullable: true
+        audioSamplesPerSecond:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Number of audio samples per second.
+          format: int32
+          nullable: true
+        bitrate:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Bit rate of the video in bits per second.
+          format: int32
+          nullable: true
+        duration:
+          type: number
+          description: Duration of the file in milliseconds.
+          format: int64
+          nullable: true
+        fourCC:
+          type: string
+          description: '''Four character code'' name of the video format.'
+          nullable: true
+        frameRate:
+          oneOf:
+          - type: number
+            format: double
+            nullable: true
+          - type: string
+            nullable: true
+          - $ref: '#/components/schemas/ReferenceNumeric'
+          description: Frame rate of the video.
+        height:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Height of the video, in pixels.
+          format: int32
+          nullable: true
+        width:
+          maximum: 2147483647
+          minimum: -2147483648
+          type: number
+          description: Width of the video, in pixels.
+          format: int32
+          nullable: true
+        '@odata.type':
+          type: string
+    microsoft.graph.weekIndex:
+      title: weekIndex
+      enum:
+      - first
+      - second
+      - third
+      - fourth
+      - last
+      type: string
+    microsoft.graph.workingHours:
+      title: workingHours
+      type: object
+      properties:
+        daysOfWeek:
+          type: array
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/microsoft.graph.dayOfWeek'
+            - type: object
+              nullable: true
+          description: The days of the week on which the user works.
+        endTime:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?$
+          type: string
+          description: The time of the day that the user stops working.
+          format: time
+          nullable: true
+        startTime:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,12})?$
+          type: string
+          description: The time of the day that the user starts working.
+          format: time
+          nullable: true
+        timeZone:
+          anyOf:
+          - $ref: '#/components/schemas/microsoft.graph.timeZoneBase'
+          - type: object
+            nullable: true
+          description: The time zone to which the working hours apply.
+        '@odata.type':
+          type: string
+  securitySchemes:
+    microsoftDelegated:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+          tokenUrl: https://login.microsoftonline.com/common/oauth2/v2.0/token
+          scopes:
+            offline_access: Stay connected without signing in again.
+            User.Read: Read your name and email address.
+            Mail.Read: Read your mail.
+            Contacts.Read: Read your contacts.
+            Calendars.Read: Read your calendars.
+            Files.Read: Read your OneDrive files.
